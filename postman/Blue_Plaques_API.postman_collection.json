@@ -1,0 +1,3472 @@
+{
+  "info": {
+    "_postman_id": "c503924f-837d-456b-8953-21cd71d8b855",
+    "name": "Blue Plaques API",
+    "description": "# London Blue Plaques Explorer API\n\nA REST API for exploring 3,375 real London plaques from Open Plaques: who lived where, when, and what visitors think of them today.\n\n## Getting started\n\n1. Start MongoDB and the API (`python app.py`). The API runs at `http://127.0.0.1:5001/api/v1.0`, stored in the `base_url` variable.\n    \n2. Log in with **GET /login** using Basic Auth. The response contains a JWT token.\n    \n3. Send the token in the `x-access-token` header on protected routes. Tokens last 30 minutes.\n    \n\n## Test accounts\n\n| Username | Password | Role |\n| --- | --- | --- |\n| admin1 | AdminPass123 | admin |\n| user0 – user9 | UserPass123 | user |\n\n## Access levels\n\n- **Public:** browsing, search, nearby, visits, boroughs and colours\n    \n- **User:** visits, photos, favourites, reports, personal stats, analytics\n    \n- **Admin:** adding, editing and deleting plaques; user list; reviewing reports\n    \n\n## Responses\n\n- All responses are JSON. Errors return `{\"error\": \"...\"}` with a 4xx status.\n    \n- Paginated routes accept `pn` (page) and `ps` (page size, 1–100) and return `total`, `page`, `page_size` and `pages`.\n    \n\n## Card fields\n\nSearch, nearby and favourites add `photo_thumb` (thumbnail URL of the first photo, or `null`), `rating` (average rating, or `null`) and `review_count` to each plaque.\n\n## Running the tests\n\nRun the whole collection. The folders run in order: log in → admin creates a test plaque → user actions on it → public routes → admin cleanup (deletes everything created) → logout. Tokens and IDs are passed between requests through global variables, so the collection can be run repeatedly.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "54103746",
+    "_collection_link": "https://go.postman.co/collection/54103746-c503924f-837d-456b-8953-21cd71d8b855?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Login",
+      "item": [
+        {
+          "name": "Login user1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Response contains a token\", function () {",
+                  "    pm.expect(response.token).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.globals.set(\"user_token\", response.token);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "user1",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{auth_password_0cu6}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Logs in with Basic Auth and returns a JWT token, saved as the global variable user_token."
+          },
+          "response": [
+            {
+              "name": "Successful login",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/login",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "login"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "Werkzeug/3.1.9 Python/3.9.6"
+                },
+                {
+                  "key": "Date",
+                  "value": "Fri, 30 Oct 2026 22:01:32 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "190"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                },
+                {
+                  "key": "Connection",
+                  "value": "close"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6InVzZXIxIiwiYWRtaW4iOmZhbHNlLCJpYXQiOjE3OTMzOTc2OTIsImV4cCI6MTc5MzM5OTQ5Mn0.I_U7vALBMrAr7s-MniArbT6jpUWIF9ot01EGZ9filoo\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Login user2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Response contains a token\", function () {",
+                  "    pm.expect(response.token).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.globals.set(\"user2_token\", response.token);"
+                ],
+                "packages": {},
+                "requests": {},
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "user2",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{auth_password_0cu6}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Logs in a second user, saved as user2_token. Used later to test that users cannot change each other's data."
+          },
+          "response": []
+        },
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Response contains a token\", function () {",
+                  "    pm.expect(response.token).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.globals.set(\"admin_token\", response.token);"
+                ],
+                "packages": {},
+                "requests": {},
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "admin1",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{auth_password_09vu}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Logs in the admin account, saved as admin_token. Needed for admin-only routes."
+          },
+          "response": []
+        },
+        {
+          "name": "Login with wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Error message says wrong email, username or password\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Wrong email, username or password\");",
+                  "});"
+                ],
+                "packages": {},
+                "requests": {},
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "user1",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{auth_password_0woa}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "A wrong password returns 401 with the same message as an unknown username, so usernames cannot be guessed."
+          },
+          "response": [
+            {
+              "name": "Wrong password",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/login",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "login"
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "Werkzeug/3.1.9 Python/3.12.0"
+                },
+                {
+                  "key": "Date",
+                  "value": "Thu, 03 Dec 2026 13:52:20 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "51"
+                },
+                {
+                  "key": "X-Content-Type-Options",
+                  "value": "nosniff"
+                },
+                {
+                  "key": "X-Frame-Options",
+                  "value": "DENY"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "default-src 'none'; frame-ancestors 'none'"
+                },
+                {
+                  "key": "Referrer-Policy",
+                  "value": "no-referrer"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "http://127.0.0.1:4200"
+                },
+                {
+                  "key": "Vary",
+                  "value": "Origin"
+                },
+                {
+                  "key": "Connection",
+                  "value": "close"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"error\": \"Wrong email, username or password\"\n}"
+            }
+          ]
+        }
+      ],
+      "description": "Logs in the three test accounts and saves their tokens as global variables (user_token, user2_token, admin_token). Also checks that a wrong password is rejected."
+    },
+    {
+      "name": "Admin setup",
+      "item": [
+        {
+          "name": "Create plaque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Response contains the new plaque's URL\", function () {",
+                  "    pm.expect(response.url).to.include(\"/api/v1.0/plaques/\");",
+                  "});",
+                  "",
+                  "pm.globals.set(\"plaque_url\", response.url);",
+                  "pm.globals.set(\"plaque_id\", response.url.split(\"/\").pop());"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{admin_token}}",
+                "description": "JWT from GET /login. Must be an admin account"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Postman test plaque",
+                  "type": "text",
+                  "description": "Optional. Up to 200 characters. Default: “<Colour> plaque at <address>“"
+                },
+                {
+                  "key": "inscription",
+                  "value": "Test Person 1900-1980 tester lived here",
+                  "type": "text",
+                  "description": "Required. Up to 5,000 characters"
+                },
+                {
+                  "key": "colour",
+                  "value": "blue",
+                  "type": "text",
+                  "description": "Required. An allowed colour, e.g. blue, green, brown"
+                },
+                {
+                  "key": "erected_year",
+                  "value": "2020",
+                  "type": "text",
+                  "description": "Required. Whole number from 1800 to the current year"
+                },
+                {
+                  "key": "organisation",
+                  "value": "Postman Tests",
+                  "type": "text",
+                  "description": "Required. Up to 200 characters"
+                },
+                {
+                  "key": "address",
+                  "value": "1 Test Street",
+                  "type": "text",
+                  "description": "Required. Up to 200 characters"
+                },
+                {
+                  "key": "borough",
+                  "value": "Camden",
+                  "type": "text",
+                  "description": "Required. One of the 33 London boroughs (see GET /boroughs); capitals ignored"
+                },
+                {
+                  "key": "category",
+                  "value": "literature",
+                  "type": "text",
+                  "description": "Optional. e.g. literature, music, science-medicine. Default: other"
+                },
+                {
+                  "key": "lat",
+                  "value": "51.53",
+                  "type": "text",
+                  "description": "Required. Latitude, -90 to 90"
+                },
+                {
+                  "key": "lng",
+                  "value": "-0.12",
+                  "type": "text",
+                  "description": "Required. Longitude, -180 to 180"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/plaques",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques"
+              ]
+            },
+            "description": "Admins add a new plaque. Returns 201 and the new plaque's URL, saved as plaque_url and plaque_id for the following folders."
+          },
+          "response": [
+            {
+              "name": "Plaque created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-access-token",
+                    "value": "{{admin_token}}",
+                    "description": "JWT from GET /login. Must be an admin account"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "title",
+                      "value": "Postman test plaque",
+                      "type": "text",
+                      "description": "Optional. Up to 200 characters. Default: “<Colour> plaque at <address>“"
+                    },
+                    {
+                      "key": "inscription",
+                      "value": "Test Person 1900-1980 tester lived here",
+                      "type": "text",
+                      "description": "Required. Up to 5,000 characters"
+                    },
+                    {
+                      "key": "colour",
+                      "value": "blue",
+                      "type": "text",
+                      "description": "Required. An allowed colour, e.g. blue, green, brown"
+                    },
+                    {
+                      "key": "erected_year",
+                      "value": "2020",
+                      "type": "text",
+                      "description": "Required. Whole number from 1800 to the current year"
+                    },
+                    {
+                      "key": "organisation",
+                      "value": "Postman Tests",
+                      "type": "text",
+                      "description": "Required. Up to 200 characters"
+                    },
+                    {
+                      "key": "address",
+                      "value": "1 Test Street",
+                      "type": "text",
+                      "description": "Required. Up to 200 characters"
+                    },
+                    {
+                      "key": "borough",
+                      "value": "Camden",
+                      "type": "text",
+                      "description": "Required. One of the 33 London boroughs (see GET /boroughs); capitals ignored"
+                    },
+                    {
+                      "key": "category",
+                      "value": "literature",
+                      "type": "text",
+                      "description": "Optional. e.g. literature, music, science-medicine. Default: other"
+                    },
+                    {
+                      "key": "lat",
+                      "value": "51.53",
+                      "type": "text",
+                      "description": "Required. Latitude, -90 to 90"
+                    },
+                    {
+                      "key": "lng",
+                      "value": "-0.12",
+                      "type": "text",
+                      "description": "Required. Longitude, -180 to 180"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base_url}}/plaques",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "plaques"
+                  ]
+                }
+              },
+              "status": "CREATED",
+              "code": 201,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "Werkzeug/3.1.9 Python/3.9.6"
+                },
+                {
+                  "key": "Date",
+                  "value": "Fri, 30 Oct 2026 22:03:51 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "79"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                },
+                {
+                  "key": "Connection",
+                  "value": "close"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"url\": \"http://127.0.0.1:5001/api/v1.0/plaques/6ae51447589542ab381b634e\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create plaque as user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"Error says admin access is required\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Admin access required\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Postman test plaque",
+                  "type": "text"
+                },
+                {
+                  "key": "inscription",
+                  "value": "Test Person 1900-1980 tester lived here",
+                  "type": "text"
+                },
+                {
+                  "key": "colour",
+                  "value": "blue",
+                  "type": "text"
+                },
+                {
+                  "key": "erected_year",
+                  "value": "2020",
+                  "type": "text"
+                },
+                {
+                  "key": "organisation",
+                  "value": "Postman Tests",
+                  "type": "text"
+                },
+                {
+                  "key": "address",
+                  "value": "1 Test Street",
+                  "type": "text"
+                },
+                {
+                  "key": "borough",
+                  "value": "Camden",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "literature",
+                  "type": "text"
+                },
+                {
+                  "key": "lat",
+                  "value": "51.53",
+                  "type": "text"
+                },
+                {
+                  "key": "lng",
+                  "value": "-0.12",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/plaques",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques"
+              ]
+            },
+            "description": "Normal users cannot add plaques: only admins can."
+          },
+          "response": []
+        },
+        {
+          "name": "Create plaque without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Error says token is missing\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Token is missing\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Postman test plaque",
+                  "type": "text"
+                },
+                {
+                  "key": "inscription",
+                  "value": "Test Person 1900-1980 tester lived here",
+                  "type": "text"
+                },
+                {
+                  "key": "colour",
+                  "value": "blue",
+                  "type": "text"
+                },
+                {
+                  "key": "erected_year",
+                  "value": "2020",
+                  "type": "text"
+                },
+                {
+                  "key": "organisation",
+                  "value": "Postman Tests",
+                  "type": "text"
+                },
+                {
+                  "key": "address",
+                  "value": "1 Test Street",
+                  "type": "text"
+                },
+                {
+                  "key": "borough",
+                  "value": "Camden",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "literature",
+                  "type": "text"
+                },
+                {
+                  "key": "lat",
+                  "value": "51.53",
+                  "type": "text"
+                },
+                {
+                  "key": "lng",
+                  "value": "-0.12",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/plaques",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques"
+              ]
+            },
+            "description": "Protected routes need a valid token in the x-access-token header."
+          },
+          "response": []
+        },
+        {
+          "name": "Create plaque with missing fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error lists the missing fields\", function () {",
+                  "    pm.expect(pm.response.json().error).to.include(\"Missing fields\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Postman test plaque",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "inscription",
+                  "value": "Test Person 1900-1980 tester lived here",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "colour",
+                  "value": "blue",
+                  "type": "text"
+                },
+                {
+                  "key": "erected_year",
+                  "value": "2020",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "organisation",
+                  "value": "Postman Tests",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "address",
+                  "value": "1 Test Street",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "borough",
+                  "value": "Camden",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "literature",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "lat",
+                  "value": "51.53",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "lng",
+                  "value": "-0.12",
+                  "type": "text",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/plaques",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques"
+              ]
+            },
+            "description": "Missing required fields are rejected with a list of every field that is missing."
+          },
+          "response": []
+        },
+        {
+          "name": "Edit plaque title",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Postman test plaque (edited)",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{plaque_url}}",
+              "host": [
+                "{{plaque_url}}"
+              ]
+            },
+            "description": "Partial update: only the fields sent are changed, all others keep their values."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the edited plaque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const plaque = pm.response.json();",
+                  "",
+                  "pm.test(\"Title was changed\", function () {",
+                  "    pm.expect(plaque.title).to.eql(\"Postman test plaque (edited)\");",
+                  "});",
+                  "",
+                  "pm.test(\"Other fields kept their values\", function () {",
+                  "    pm.expect(plaque.borough).to.eql(\"Camden\");",
+                  "    pm.expect(plaque.colour).to.eql(\"blue\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{plaque_url}}",
+              "host": [
+                "{{plaque_url}}"
+              ]
+            },
+            "description": "Confirms the title changed and the other fields kept their values. Every view adds 1 to the plaque's views count."
+          },
+          "response": []
+        }
+      ],
+      "description": "The admin creates a test plaque used by the following folders, and edits it. Checks that normal users and anonymous requests cannot create plaques, and that missing fields are rejected."
+    },
+    {
+      "name": "Registered user",
+      "item": [
+        {
+          "name": "Add visit (user1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "pm.globals.set(\"visit_url\", response.url);",
+                  "pm.globals.set(\"visit_id\", response.url.split(\"/\").pop());"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}",
+                "description": "JWT from GET /login (any logged-in user)"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "history",
+                  "value": "4",
+                  "type": "text",
+                  "description": "Required. Whole number 1-5"
+                },
+                {
+                  "key": "condition",
+                  "value": "3",
+                  "type": "text",
+                  "description": "Required. Whole number 1-5"
+                },
+                {
+                  "key": "accessibility",
+                  "value": "5",
+                  "type": "text",
+                  "description": "Required. Whole number 1-5"
+                },
+                {
+                  "key": "note",
+                  "value": "Easy to find from the station",
+                  "type": "text",
+                  "description": "Optional. Up to 500 characters"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/plaques/{{plaque_id}}/visits",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "{{plaque_id}}",
+                "visits"
+              ]
+            },
+            "description": "Checks in at a plaque with three ratings (history, condition, accessibility, each 1-5) and an optional note. Saves visit_url and visit_id."
+          },
+          "response": []
+        },
+        {
+          "name": "Add visit again same day",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Only one check-in per day\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"You already checked in here today\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "history",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "condition",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "accessibility",
+                  "value": "5",
+                  "type": "text"
+                },
+                {
+                  "key": "note",
+                  "value": "Easy to find from the station",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/plaques/{{plaque_id}}/visits",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "{{plaque_id}}",
+                "visits"
+              ]
+            },
+            "description": "Each user can check in at a plaque only once per day."
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid rating",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error explains the rating range\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"history must be between 1 and 5\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user2_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "history",
+                  "value": "6",
+                  "type": "text"
+                },
+                {
+                  "key": "condition",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "accessibility",
+                  "value": "5",
+                  "type": "text"
+                },
+                {
+                  "key": "note",
+                  "value": "Easy to find from the station",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/plaques/{{plaque_id}}/visits",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "{{plaque_id}}",
+                "visits"
+              ]
+            },
+            "description": "Ratings must be whole numbers from 1 to 5."
+          },
+          "response": []
+        },
+        {
+          "name": "Edit visit, condition only (user1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "condition",
+                  "value": "5",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{visit_url}}",
+              "host": [
+                "{{visit_url}}"
+              ]
+            },
+            "description": "Partial edit: only the ratings or note that are sent are changed."
+          },
+          "response": []
+        },
+        {
+          "name": "Edit visit as another user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"Users can only change their own visits\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"You can only change your own visits\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user2_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "condition",
+                  "value": "5",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{visit_url}}",
+              "host": [
+                "{{visit_url}}"
+              ]
+            },
+            "description": "Users can only change their own visits. Admins can change any visit."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the edited visit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const visit = pm.response.json();",
+                  "",
+                  "pm.test(\"Condition was changed to 5\", function () {",
+                  "    pm.expect(visit.ratings.condition).to.eql(5);",
+                  "});",
+                  "",
+                  "pm.test(\"Other ratings and the note kept their values\", function () {",
+                  "    pm.expect(visit.ratings.history).to.eql(4);",
+                  "    pm.expect(visit.ratings.accessibility).to.eql(5);",
+                  "    pm.expect(visit.note).to.eql(\"Easy to find from the station\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{visit_url}}",
+              "host": [
+                "{{visit_url}}"
+              ]
+            },
+            "description": "Confirms only the condition rating changed and the other ratings and the note kept their values."
+          },
+          "response": []
+        },
+        {
+          "name": "Add favourite (user1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/me/favourites/{{plaque_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me",
+                "favourites",
+                "{{plaque_id}}"
+              ]
+            },
+            "description": "Saves a plaque to the user's favourites."
+          },
+          "response": []
+        },
+        {
+          "name": "Add same favourite again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/me/favourites/{{plaque_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me",
+                "favourites",
+                "{{plaque_id}}"
+              ]
+            },
+            "description": "A plaque can only be saved to favourites once."
+          },
+          "response": []
+        },
+        {
+          "name": "Get my favourites",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"The test plaque is in my favourites\", function () {",
+                  "    const ids = pm.response.json().map(p => p._id);",
+                  "    pm.expect(ids).to.include(pm.globals.get(\"plaque_id\"));",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/me/favourites",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me",
+                "favourites"
+              ]
+            },
+            "description": "Lists the plaques the user has saved."
+          },
+          "response": []
+        },
+        {
+          "name": "Report a problem (user1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.globals.set(\"report_id\", pm.response.json().report_id);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}",
+                "description": "JWT from GET /login (any logged-in user)"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "type",
+                  "value": "damaged",
+                  "type": "text",
+                  "description": "Required. missing, damaged, wrong_info or other"
+                },
+                {
+                  "key": "message",
+                  "value": "Paint is peeling at the bottom edge",
+                  "type": "text",
+                  "description": "Required. 5-500 characters"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/plaques/{{plaque_id}}/reports",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "{{plaque_id}}",
+                "reports"
+              ]
+            },
+            "description": "Reports a missing, damaged or wrong plaque for admins to review. Limited to 5 reports per hour per account. Saves report_id."
+          },
+          "response": []
+        },
+        {
+          "name": "My stats (user1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Stats include at least one visit\", function () {",
+                  "    pm.expect(pm.response.json().visits).to.be.at.least(1);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/me/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me",
+                "stats"
+              ]
+            },
+            "description": "The user's number of visits, average rating given and boroughs visited, calculated with an aggregation pipeline."
+          },
+          "response": []
+        },
+        {
+          "name": "My profile (user1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Password is never returned\", function () {",
+                  "    pm.expect(pm.response.json()).to.not.have.property(\"password\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "The logged-in user's profile. The password is never returned."
+          },
+          "response": []
+        }
+      ],
+      "description": "user1 checks in at the test plaque, edits the visit, saves it as a favourite and reports a problem. user2 shows that users cannot change each other's visits."
+    },
+    {
+      "name": "Public",
+      "item": [
+        {
+          "name": "List plaques, page 1 of 5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Returns 5 plaques\", function () {",
+                  "    pm.expect(body.plaques).to.have.lengthOf(5);",
+                  "});",
+                  "",
+                  "pm.test(\"Includes pagination details\", function () {",
+                  "    pm.expect(body).to.include.keys(\"total\", \"page\", \"page_size\", \"pages\");",
+                  "    pm.expect(body.page_size).to.eql(5);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques?pn=1&ps=5",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques"
+              ],
+              "query": [
+                {
+                  "key": "pn",
+                  "value": "1",
+                  "description": "Page number, from 1"
+                },
+                {
+                  "key": "ps",
+                  "value": "5",
+                  "description": "Page size, 1-100 (default 10)"
+                }
+              ]
+            },
+            "description": "All plaques, paginated with pn (page) and ps (page size, 1-100). Returns total, page, page_size and pages.s"
+          },
+          "response": []
+        },
+        {
+          "name": "List plaques with invalid page size",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques?ps=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "The page size must be between 1 and 100."
+          },
+          "response": []
+        },
+        {
+          "name": "Get plaque with invalid ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error says the ID is invalid\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Invalid plaque ID\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques/abc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "abc"
+              ]
+            },
+            "description": "Plaque IDs must be valid 24-character MongoDB ObjectIds."
+          },
+          "response": []
+        },
+        {
+          "name": "Get plaque that does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques/aaaaaaaaaaaaaaaaaaaaaaaa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "aaaaaaaaaaaaaaaaaaaaaaaa"
+              ]
+            },
+            "description": "A correctly formatted ID that does not match any plaque."
+          },
+          "response": []
+        },
+        {
+          "name": "Search by text",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Finds matching plaques\", function () {",
+                  "    pm.expect(pm.response.json().total).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Each plaque has the card fields\", function () {",
+                  "    pm.response.json().plaques.forEach(function (p) {",
+                  "        pm.expect(p).to.include.all.keys(\"photo_thumb\", \"rating\", \"review_count\");",
+                  "        pm.expect(p).to.not.have.any.keys(\"visits\", \"photos\");",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques/search?q=dickens",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "dickens",
+                  "description": "Text to find in titles, inscriptions and people’s names"
+                }
+              ]
+            },
+            "description": "Searches plaque titles, inscriptions and people's names. Not case-sensitive. Each plaque includes the card fields photo_thumb, rating and review_count."
+          },
+          "response": [
+            {
+              "name": "Search results with card fields",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/plaques/search?q=dickens&ps=2",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "plaques",
+                    "search"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "dickens",
+                      "description": "Text to find in titles, inscriptions and people’s names"
+                    },
+                    {
+                      "key": "ps",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "Ok",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "Werkzeug/3.1.9 Python/3.12.0"
+                },
+                {
+                  "key": "Date",
+                  "value": "Thu, 03 Dec 2026 13:52:20 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "1787"
+                },
+                {
+                  "key": "X-Content-Type-Options",
+                  "value": "nosniff"
+                },
+                {
+                  "key": "X-Frame-Options",
+                  "value": "DENY"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "default-src 'none'; frame-ancestors 'none'"
+                },
+                {
+                  "key": "Referrer-Policy",
+                  "value": "no-referrer"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "http://127.0.0.1:4200"
+                },
+                {
+                  "key": "Vary",
+                  "value": "Origin"
+                },
+                {
+                  "key": "Connection",
+                  "value": "close"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"page\": 1,\n    \"page_size\": 2,\n    \"pages\": 11,\n    \"plaques\": [\n        {\n            \"_id\": \"6b116f3dca729ad1749d6267\",\n            \"address\": \"239 Ladbroke Grove, W10 Kensington & Chelsea\",\n            \"borough\": \"Kensington and Chelsea\",\n            \"category\": \"art-design\",\n            \"colour\": \"blue\",\n            \"erected_year\": 2001,\n            \"inscription\": \"Hablot Knight Browne alias 'Phiz' 1815-1882 illustrator of Dickens's novels lived here 1874-1880\",\n            \"location\": {\n                \"coordinates\": [\n                    -0.21183,\n                    51.5205\n                ],\n                \"type\": \"Point\"\n            },\n            \"organisation\": \"English Heritage\",\n            \"people\": [\n                {\n                    \"born\": 1815,\n                    \"died\": 1882,\n                    \"name\": \"Hablot Knight Browne\",\n                    \"roles\": [\n                        \"art-design\"\n                    ]\n                }\n            ],\n            \"photo_thumb\": null,\n            \"plaque_ref\": 108,\n            \"rating\": 2.0,\n            \"review_count\": 1,\n            \"title\": \"Hablot Knight Browne blue plaque\",\n            \"views\": 0\n        },\n        {\n            \"_id\": \"6b116f3dca729ad1749d63a2\",\n            \"address\": \"48 Doughty Street, Camden, WC1\",\n            \"borough\": \"Camden\",\n            \"category\": \"literature\",\n            \"colour\": \"blue\",\n            \"erected_year\": 1903,\n            \"inscription\": \"Charles Dickens 1812-1870 novelist lived here\",\n            \"location\": {\n                \"coordinates\": [\n                    -0.11631,\n                    51.52347\n                ],\n                \"type\": \"Point\"\n            },\n            \"organisation\": \"English Heritage\",\n            \"people\": [\n                {\n                    \"born\": 1812,\n                    \"died\": 1870,\n                    \"name\": \"Charles Dickens\",\n                    \"roles\": [\n                        \"literature\"\n                    ]\n                }\n            ],\n            \"photo_thumb\": null,\n            \"plaque_ref\": 426,\n            \"rating\": 3.4,\n            \"review_count\": 3,\n            \"title\": \"Charles Dickens blue plaque\",\n            \"views\": 1\n        }\n    ],\n    \"total\": 22\n}"
+            }
+          ]
+        },
+        {
+          "name": "Search with several filters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Every result matches the borough and category\", function () {",
+                  "    pm.response.json().plaques.forEach(function (p) {",
+                  "        pm.expect(p.borough).to.eql(\"Camden\");",
+                  "        pm.expect(p.category).to.eql(\"literature\");",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques/search?borough=camden&category=literature&alive_in=1900",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "borough",
+                  "value": "camden",
+                  "description": "Borough name(s), comma-separated; capitals ignored"
+                },
+                {
+                  "key": "category",
+                  "value": "literature",
+                  "description": "Category name(s), comma-separated"
+                },
+                {
+                  "key": "alive_in",
+                  "value": "1900",
+                  "description": "A year: plaques where someone on the plaque was alive in that year"
+                }
+              ]
+            },
+            "description": "Combines filters: borough, category and alive_in (someone on the plaque was alive in that year, using $elemMatch). Borough names ignore capitals."
+          },
+          "response": []
+        },
+        {
+          "name": "Search with invalid colour",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques/search?colour=rainbow",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "colour",
+                  "value": "rainbow"
+                }
+              ]
+            },
+            "description": "Colours are checked against the list of allowed plaque colours."
+          },
+          "response": []
+        },
+        {
+          "name": "Nearby plaques (Trafalgar Square, 500 m)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const results = pm.response.json();",
+                  "",
+                  "pm.test(\"All results are within 500 metres\", function () {",
+                  "    results.forEach(function (p) {",
+                  "        pm.expect(p.distance_m).to.be.at.most(500);",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Results are sorted nearest first\", function () {",
+                  "    for (let i = 1; i < results.length; i++) {",
+                  "        pm.expect(results[i].distance_m).to.be.at.least(results[i - 1].distance_m);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques/nearby?lat=51.508&lng=-0.128&radius=500",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "nearby"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "51.508",
+                  "description": "Latitude of the location"
+                },
+                {
+                  "key": "lng",
+                  "value": "-0.128",
+                  "description": "Longitude of the location"
+                },
+                {
+                  "key": "radius",
+                  "value": "500",
+                  "description": "Search radius in metres, 1-50,000 (default 1,000)"
+                }
+              ]
+            },
+            "description": "Plaques within a radius of a location, nearest first, with the distance in metres and walking time in minutes ($geoNear). Each plaque includes the card fields photo_thumb, rating and review_count."
+          },
+          "response": [
+            {
+              "name": "Plaques near Trafalgar Square",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/plaques/nearby?lat=51.508&lng=-0.128&radius=500",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "plaques",
+                    "nearby"
+                  ],
+                  "query": [
+                    {
+                      "key": "lat",
+                      "value": "51.508",
+                      "description": "Latitude of the location"
+                    },
+                    {
+                      "key": "lng",
+                      "value": "-0.128",
+                      "description": "Longitude of the location"
+                    },
+                    {
+                      "key": "radius",
+                      "value": "500",
+                      "description": "Search radius in metres, 1-50,000 (default 1,000)"
+                    }
+                  ]
+                }
+              },
+              "status": "Ok",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "Werkzeug/3.1.9 Python/3.12.0"
+                },
+                {
+                  "key": "Date",
+                  "value": "Thu, 03 Dec 2026 13:52:20 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "7946"
+                },
+                {
+                  "key": "X-Content-Type-Options",
+                  "value": "nosniff"
+                },
+                {
+                  "key": "X-Frame-Options",
+                  "value": "DENY"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "default-src 'none'; frame-ancestors 'none'"
+                },
+                {
+                  "key": "Referrer-Policy",
+                  "value": "no-referrer"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "http://127.0.0.1:4200"
+                },
+                {
+                  "key": "Vary",
+                  "value": "Origin"
+                },
+                {
+                  "key": "Connection",
+                  "value": "close"
+                }
+              ],
+              "cookie": [],
+              "body": "[\n    {\n        \"_id\": \"6b116f3dca729ad1749d6b0c\",\n        \"address\": \"Trafalgar Square / Whitehall\",\n        \"borough\": \"Westminster\",\n        \"category\": \"other\",\n        \"colour\": \"bronze\",\n        \"distance_m\": 44.0,\n        \"inscription\": \"On the site now occupied by the statue of King Charles I was erected the original Queen Eleanor's Cross a replica of which stands in front of Charing Cross Station. Mileages from London are measured from the site of the original cross.\",\n        \"location\": {\n            \"coordinates\": [\n                -0.12767,\n                51.50766\n            ],\n            \"type\": \"Point\"\n        },\n        \"photo_thumb\": null,\n        \"rating\": 3.7,\n        \"review_count\": 5,\n        \"title\": \"Queen Eleanor's Cross bronze plaque\",\n        \"views\": 0,\n        \"walking_minutes\": 1.0\n    },\n    {\n        \"_id\": \"6b116f3dca729ad1749d6945\",\n        \"address\": \"King Charles I statue, Charing Cross near Trafalgar Square\",\n        \"borough\": \"Westminster\",\n        \"category\": \"royalty\",\n        \"colour\": \"bronze\",\n        \"distance_m\": 78.0,\n        \"inscription\": \"King Charles I  1625 - 1649  This bronze statue was made in 1633 for   Lord Treasurer Weston  by Hubert Le Sueur.  It was aquired for the Crown  and set up here in 1675.  The carved work of the pedestal  being executed by Joshua Marshall\",\n        \"location\": {\n            \"coordinates\": [\n                -0.12768,\n                51.50733\n            ],\n            \"type\": \"Point\"\n        },\n        \"photo_thumb\": null,\n        \"rating\": 3.2,\n        \"review_count\": 4,\n        \"title\": \"Charles I, Hubert Le Sueur, Richard Weston, and Joshua Marshall bronze plaque\",\n        \"views\": 0,\n        \"walking_minutes\": 1.0\n    },\n    {\n        \"_id\": \"6b116f3dca729ad1749d6c67\",\n        \"address\": \"Canada House, Trafalgar Square\",\n        \"borough\": \"Westminster\",\n        \"category\": \"other\",\n        \"colour\": \"black\",\n        \"distance_m\": 82.0,\n        \"inscription\": \"The   Trafalgar Way  at Canada House  On Monday 21st October 1805 the Royal Navy decisively defeated a combined French and Spanish fleet off Cape Trafalgar south of Cadiz. This victory permanently removed the threat of invasion of England by the armies of Napoleon Bonaparte.  The first official dispatches with news of the victory, and the death of Vice Admiral Lord Nelson, were carried to England on board H.M. Schooner PICKLE by her captain, Lieutenant John Richards Lapenotiere.  Lapenotiere landed at Falmouth on Monday 4th November 1805 and set out by post-chaise for London, covering the 271 miles in 37 hours.  He drove past this point shortly before one in the morning of Wednesday 6th and turned down Whitehall to reach the Admiralty where he delivered the despatches to the Secretary to the Board with the words,  \\\"Sir, we have won a great victory, but have lost Lord Nelson.\\\"  he route which Lapenotiere followed from Falmouth to London is now known as The Trafalgar Way: it is marked by bronze plaques at the 21 stages where he is known to have changed horse, and at a number of intermediate points.\",\n        \"location\": {\n            \"coordinates\": [\n                -0.1291,\n                51.50773\n            ],\n            \"type\": \"Point\"\n        },\n        \"photo_thumb\": null,\n        \"rating\": 2.5,\n        \"review_count\": 5,\n        \"title\": \"The Trafalgar Way and John Richards Lapenotiere black plaque\",\n        \"views\": 0,\n        \"walking_minutes\": 2.0\n    },\n    {\n        \"_id\": \"6b116f3dca729ad1749d6c10\",\n        \"address\": \"Grand Buildings, 1-3 Strand, Charing Cross, London WC2N 5HR\",\n        \"borough\": \"Westminster\",\n        \"category\": \"other\",\n        \"colour\": \"black\",\n        \"distance_m\": 94.0,\n        \"inscription\": \"Grand Buildings  Developed by Land Securities Plc  Contractor  Higgs and Hill  Architect   Sidell Gibson Partners  Completed February 1991\",\n        \"location\": {\n            \"coordinates\": [\n                -0.1269,\n                51.50751\n            ],\n            \"type\": \"Point\"\n        },\n        \"photo_thumb\": null,\n        \"rating\": 2.5,\n        \"review_count\": 4,\n        \"title\": \"Black plaque № 39106\",\n        \"views\": 0,\n        \"walking_minutes\": 2.0\n    },\n    {\n        \"_id\": \"6b116f3dca729ad1749d6e8e\",\n        \"address\": \"Oceanic House, 1 Cockspur Street\",\n        \"borough\": \"Westminster\",\n        \"category\": \"other\",\n        \"colour\": \"slate\",\n        \"distance_m\": 147.0,\n        \"inscription\": \"On this site stood the Pall Mall Restaurant where the Rugby Football Union was founded on the 26th January. 1871\",\n        \"location\": {\n            \"coordinates\": [\n                -0.13012,\n                51.50788\n            ],\n            \"type\": \"Point\"\n        },\n        \"photo_thumb\": null,\n        \"rating\": null,\n        \"review_count\": 0,\n        \"title\": \"Rugby Union Football slate plaque\",\n        \"views\": 0,\n        \"walking_minutes\": 2.0\n    },\n    {\n        \"_id\": \"6b116f3dca729ad1749d6744\",\n        \"address\": \"Whitcomb Street\",\n        \"borough\": \"Westminster\",\n        \"category\": \"literature\",\n        \"colour\": \"stone\",\n        \"distance_m\": 195.0,\n        \"inscription\": \"Sir Isaac Newton  Lived in a house on this site  1710-1727\",\n        \"location\": {\n            \"coordinates\": [\n                -0.13031,\n                51.509\n            ],\n            \"type\": \"Point\"\n        },\n        \"photo_thumb\": null,\n        \"rating\": 2.3,\n        \"review_count\": 2,\n        \"title\": \"Isaac Newton stone plaque\",\n        \"views\": 0,\n        \"walking_minutes\": 3.0\n    },\n    {\n        \"_id\": \"6b116f3dca729ad1749d6274\",\n        \"address\": \"23 Suffolk Street\",\n        \"borough\": \"Westminster\",\n        \"category\": \"other\",\n        \"colour\": \"blue\",\n        \"distance_m\": 198.0,\n        \"inscription\": \"Richard Cobden 1804-1865 died here\",\n        \"location\": {\n            \"coordinates\": [\n                -0.13079,\n                51.5084\n            ],\n            \"type\": \"Point\"\n        },\n        \"photo_thumb\": null,\n        \"rating\": 1.8,\n        \"review_count\": 2,\n        \"title\": \"Richard Cobden blue plaque\",\n        \"views\": 0,\n        \"walking_minutes\": 3.0\n    },\n    {\n        \"_id\": \"6b116f3dca729ad1749d6d05\",\n        \"address\": \"\",\n        \"borough\": \"Westminster\",\n        \"category\": \"other\",\n        \"colour\": \"black\",\n        \"distance_m\": 200.0,\n        \"inscription\": \"Canterbury Province New Zealand  In March 1848 on this site formerly 41 Charing Cross the Canterbury Association met and planned the settlement of the province founded on the 16 December 1830 by English settlers led by John Robert Godley.\",\n        \"location\": {\n            \"coordinates\": [\n                -0.12711,\n                51.50629\n            ],\n            \"type\": \"Point\"\n        },\n        \"photo_thumb\": null,\n        \"rating\": 2.9,\n        \"review_count\": 3,\n        \"title\": \"Black plaque № 42545\",\n        \"views\": 0,\n        \"walking_minutes\": 3.0\n    },\n    {\n        \"_id\": \"6b116f3dca729ad1749d6c2f\",\n        \"address\": \"Orange Street\",\n        \"borough\": \"Westminster\",\n        \"category\": \"literature\",\n        \"colour\": \"white\",\n        \"distance_m\": 203.0,\n        \"inscription\": \"Orange Street Congregational Church  This church was founded in 1693 by Huguenot refugees who fled from France at the time of the Revocation of the Edict of Nantes.   In 1776 the Chapel passed into the hands of the Church of England.  The Rev. Augustus III.  Toplady author of \\\"Rock of Ages\\\" was one of its ministers.  The Chapel passed into the hands of the Congregationalists in 1787.  Adjoining the chapel was Sir Isaac Newtons house which was built in 1710 and condemned in 1913.  Mrs Jemima Luke, author of the beloved hymn \\\"I think when we read that sweet story of old\\\" was a teacher in the Sunday School.  A copy of the hymn in her own handwriting is in possession of the church.\",\n        \"location\": {\n            \"coordinates\": [\n                -0.12956,\n                51.50954\n            ],\n            \"type\": \"Point\"\n        },\n        \"photo_thumb\": null,\n        \"rating\": null,\n        \"review_count\": 0,\n        \"title\": \"Isaac Newton and Orange Street Congregational Church, London white plaque\",\n        \"views\": 0,\n        \"walking_minutes\": 3.0\n    },\n    {\n        \"_id\": \"6b116f3dca729ad1749d6355\",\n        \"address\": \"36 Craven Street, Westminster, WC2\",\n        \"borough\": \"Westminster\",\n        \"category\": \"literature\",\n        \"colour\": \"black\",\n        \"distance_m\": 215.0,\n        \"inscription\": \"Benjamin Franklin (1706-1790) lived here\",\n        \"location\": {\n            \"coordinates\": [\n                -0.12496,\n                51.50761\n            ],\n            \"type\": \"Point\"\n        },\n        \"photo_thumb\": null,\n        \"rating\": 3.2,\n        \"review_count\": 2,\n        \"title\": \"Benjamin Franklin black plaque\",\n        \"views\": 0,\n        \"walking_minutes\": 3.0\n    }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Random plaque in Camden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Plaque is in Camden\", function () {",
+                  "    pm.expect(pm.response.json().borough).to.eql(\"Camden\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques/random?borough=camden",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "random"
+              ],
+              "query": [
+                {
+                  "key": "borough",
+                  "value": "camden"
+                }
+              ]
+            },
+            "description": "One random plaque, optionally from a chosen borough ($sample)."
+          },
+          "response": []
+        },
+        {
+          "name": "Most viewed (top 3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const top = pm.response.json();",
+                  "",
+                  "pm.test(\"Returns 3 plaques, most viewed first\", function () {",
+                  "    pm.expect(top).to.have.lengthOf(3);",
+                  "    pm.expect(top[0].views).to.be.at.least(top[1].views);",
+                  "    pm.expect(top[1].views).to.be.at.least(top[2].views);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques/most-viewed?limit=3",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "most-viewed"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "3",
+                  "description": "Number of plaques, 1-50 (default 10)"
+                }
+              ]
+            },
+            "description": "The most viewed plaques, highest first. limit can be 1-50."
+          },
+          "response": []
+        },
+        {
+          "name": "List of boroughs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"All 33 London boroughs are listed\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.lengthOf(33);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/boroughs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boroughs"
+              ]
+            },
+            "description": "The 33 London borough names the API accepts."
+          },
+          "response": []
+        },
+        {
+          "name": "List of colours",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Includes blue\", function () {",
+                  "    pm.expect(pm.response.json()).to.include(\"blue\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/colours",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "colours"
+              ]
+            },
+            "description": "The plaque colours the API accepts, for the colour filter."
+          },
+          "response": [
+            {
+              "name": "Colours",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/colours",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "colours"
+                  ]
+                }
+              },
+              "status": "Ok",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "Werkzeug/3.1.9 Python/3.12.0"
+                },
+                {
+                  "key": "Date",
+                  "value": "Thu, 03 Dec 2026 13:52:21 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "378"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "public, max-age=3600"
+                },
+                {
+                  "key": "X-Content-Type-Options",
+                  "value": "nosniff"
+                },
+                {
+                  "key": "X-Frame-Options",
+                  "value": "DENY"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "default-src 'none'; frame-ancestors 'none'"
+                },
+                {
+                  "key": "Referrer-Policy",
+                  "value": "no-referrer"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "http://127.0.0.1:4200"
+                },
+                {
+                  "key": "Vary",
+                  "value": "Origin"
+                },
+                {
+                  "key": "Connection",
+                  "value": "close"
+                }
+              ],
+              "cookie": [],
+              "body": "[\n    \"belgian blue stone\",\n    \"black\",\n    \"blue\",\n    \"brass\",\n    \"bronze\",\n    \"brown\",\n    \"brushed metal\",\n    \"claret\",\n    \"clear\",\n    \"film cell\",\n    \"gold\",\n    \"green\",\n    \"green and red\",\n    \"grey\",\n    \"marble\",\n    \"maroon\",\n    \"multicoloured\",\n    \"orange\",\n    \"pink\",\n    \"purple\",\n    \"red\",\n    \"red and black\",\n    \"slate\",\n    \"stone\",\n    \"terracotta\",\n    \"unknown\",\n    \"white\",\n    \"wood\",\n    \"yellow\"\n]"
+            }
+          ]
+        },
+        {
+          "name": "Visits for the test plaque, sorted by rating",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Includes the visit made in folder 3\", function () {",
+                  "    const ids = body.visits.map(v => v._id);",
+                  "    pm.expect(ids).to.include(pm.globals.get(\"visit_id\"));",
+                  "});",
+                  "",
+                  "pm.test(\"Each visit has an overall rating\", function () {",
+                  "    body.visits.forEach(v => pm.expect(v).to.have.property(\"overall\"));",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plaques/{{plaque_id}}/visits?sort=rating",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plaques",
+                "{{plaque_id}}",
+                "visits"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "rating",
+                  "description": "date or rating (default date)"
+                }
+              ]
+            },
+            "description": "A plaque's visits, paginated and sorted by date or rating (the average of the three ratings), newest or highest first by default."
+          },
+          "response": []
+        },
+        {
+          "name": "Analytics: plaques per borough",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Returns all 33 boroughs\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.lengthOf(33);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/analytics/boroughs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "analytics",
+                "boroughs"
+              ]
+            },
+            "description": "Number of plaques and total and average views in each borough. Needs a login (x-access-token)."
+          },
+          "response": [
+            {
+              "name": "Borough statistics",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-access-token",
+                    "value": "{{user_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/analytics/boroughs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "analytics",
+                    "boroughs"
+                  ]
+                }
+              },
+              "status": "Ok",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Server",
+                  "value": "Werkzeug/3.1.9 Python/3.12.0"
+                },
+                {
+                  "key": "Date",
+                  "value": "Thu, 03 Dec 2026 13:52:21 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "3310"
+                },
+                {
+                  "key": "X-Content-Type-Options",
+                  "value": "nosniff"
+                },
+                {
+                  "key": "X-Frame-Options",
+                  "value": "DENY"
+                },
+                {
+                  "key": "Content-Security-Policy",
+                  "value": "default-src 'none'; frame-ancestors 'none'"
+                },
+                {
+                  "key": "Referrer-Policy",
+                  "value": "no-referrer"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "http://127.0.0.1:4200"
+                },
+                {
+                  "key": "Vary",
+                  "value": "Origin"
+                },
+                {
+                  "key": "Connection",
+                  "value": "close"
+                }
+              ],
+              "cookie": [],
+              "body": "[\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Westminster\",\n        \"plaques\": 828,\n        \"total_views\": 1\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Camden\",\n        \"plaques\": 463,\n        \"total_views\": 1\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Kensington and Chelsea\",\n        \"plaques\": 306,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"City of London\",\n        \"plaques\": 268,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Southwark\",\n        \"plaques\": 164,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Islington\",\n        \"plaques\": 115,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Waltham Forest\",\n        \"plaques\": 101,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Tower Hamlets\",\n        \"plaques\": 101,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Hammersmith and Fulham\",\n        \"plaques\": 92,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Hackney\",\n        \"plaques\": 87,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Lambeth\",\n        \"plaques\": 76,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Richmond upon Thames\",\n        \"plaques\": 71,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Barnet\",\n        \"plaques\": 71,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Wandsworth\",\n        \"plaques\": 70,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Enfield\",\n        \"plaques\": 57,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Haringey\",\n        \"plaques\": 57,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Croydon\",\n        \"plaques\": 55,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Greenwich\",\n        \"plaques\": 49,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Lewisham\",\n        \"plaques\": 46,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Bromley\",\n        \"plaques\": 45,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Ealing\",\n        \"plaques\": 43,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Harrow\",\n        \"plaques\": 41,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Merton\",\n        \"plaques\": 34,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Hounslow\",\n        \"plaques\": 24,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Newham\",\n        \"plaques\": 19,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Kingston upon Thames\",\n        \"plaques\": 18,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Brent\",\n        \"plaques\": 16,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Sutton\",\n        \"plaques\": 16,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Hillingdon\",\n        \"plaques\": 11,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Redbridge\",\n        \"plaques\": 10,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Bexley\",\n        \"plaques\": 9,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Havering\",\n        \"plaques\": 7,\n        \"total_views\": 0\n    },\n    {\n        \"avg_views\": 0.0,\n        \"borough\": \"Barking and Dagenham\",\n        \"plaques\": 5,\n        \"total_views\": 0\n    }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Analytics: top rated",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const top = pm.response.json();",
+                  "",
+                  "pm.test(\"Sorted from highest average rating\", function () {",
+                  "    for (let i = 1; i < top.length; i++) {",
+                  "        pm.expect(top[i].avg_rating).to.be.at.most(top[i - 1].avg_rating);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/analytics/top-rated",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "analytics",
+                "top-rated"
+              ]
+            },
+            "description": "Plaques with the best average rating, from plaques with at least 3 visits. Needs a login (x-access-token)."
+          },
+          "response": []
+        },
+        {
+          "name": "Analytics: ages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Ages are realistic\", function () {",
+                  "    const a = pm.response.json();",
+                  "    pm.expect(a.youngest).to.be.at.least(15);",
+                  "    pm.expect(a.oldest).to.be.at.most(110);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/analytics/ages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "analytics",
+                "ages"
+              ]
+            },
+            "description": "Average, youngest and oldest age at death of the people commemorated on plaques. Needs a login (x-access-token)."
+          },
+          "response": []
+        },
+        {
+          "name": "Analytics: decades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Every decade is a whole number divisible by 10\", function () {",
+                  "    pm.response.json().forEach(function (d) {",
+                  "        pm.expect(d.decade % 10).to.eql(0);",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/analytics/decades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "analytics",
+                "decades"
+              ]
+            },
+            "description": "Number of plaques erected in each decade. Needs a login (x-access-token)."
+          },
+          "response": []
+        }
+      ],
+      "description": "Routes anyone can use without logging in: listing, search, nearby, random, most viewed, boroughs, visits and analytics. Includes validation errors."
+    },
+    {
+      "name": "Admin cleanup",
+      "item": [
+        {
+          "name": "List open reports (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Includes the report made in folder 3\", function () {",
+                  "    const ids = pm.response.json().reports.map(r => r._id);",
+                  "    pm.expect(ids).to.include(pm.globals.get(\"report_id\"));",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports?status=open",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "open"
+                }
+              ]
+            },
+            "description": "Admins see problem reports, filtered by status (open, in_progress or resolved)."
+          },
+          "response": []
+        },
+        {
+          "name": "List reports as user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports"
+              ]
+            },
+            "description": "Only admins can see reports."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark report as resolved (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "status",
+                  "value": "resolved",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}"
+              ]
+            },
+            "description": "Admins change a report's status to open, in_progress or resolved."
+          },
+          "response": []
+        },
+        {
+          "name": "List users (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"No passwords are returned\", function () {",
+                  "    pm.response.json().users.forEach(u => pm.expect(u).to.not.have.property(\"password\"));",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users?ps=5",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "All users, paginated. Passwords are never returned."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete visit as another user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user2_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{visit_url}}",
+              "host": [
+                "{{visit_url}}"
+              ]
+            },
+            "description": "Users cannot delete each other's visits."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete visit (owner, user1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{visit_url}}",
+              "host": [
+                "{{visit_url}}"
+              ]
+            },
+            "description": "The owner deletes their own visit. Returns 204 with no body."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the deleted visit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{visit_url}}",
+              "host": [
+                "{{visit_url}}"
+              ]
+            },
+            "description": "Confirms the visit has been deleted."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete plaque as user (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{plaque_url}}",
+              "host": [
+                "{{plaque_url}}"
+              ]
+            },
+            "description": "Only admins can delete plaques."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete plaque (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function(){",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{plaque_url}}",
+              "host": [
+                "{{plaque_url}}"
+              ]
+            },
+            "description": "Deletes the plaque and also removes its photos, reports and every user's favourite of it."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the deleted plaque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{plaque_url}}",
+              "host": [
+                "{{plaque_url}}"
+              ]
+            },
+            "description": "Confirms the plaque has been deleted."
+          },
+          "response": []
+        },
+        {
+          "name": "Favourite was removed with the plaque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404: favourite already removed by the plaque delete\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/me/favourites/{{plaque_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me",
+                "favourites",
+                "{{plaque_id}}"
+              ]
+            },
+            "description": "Proves the favourite was removed automatically when the plaque was deleted: user1 never removed it."
+          },
+          "response": []
+        },
+        {
+          "name": "Report was removed with the plaque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"The test plaque's report is gone\", function () {",
+                  "    const ids = pm.response.json().reports.map(r => r._id);",
+                  "    pm.expect(ids).to.not.include(pm.globals.get(\"report_id\"));",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports?ps=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Proves the plaque's report was removed automatically when the plaque was deleted."
+          },
+          "response": []
+        }
+      ],
+      "description": "The admin reviews reports and lists users. Then the visit and test plaque are deleted, and the tests confirm the plaque's favourite and report were removed with it."
+    },
+    {
+      "name": "Logout",
+      "item": [
+        {
+          "name": "Logout user1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Confirms logout\", function () {",
+                  "    pm.expect(pm.response.json().message).to.eql(\"Logged out\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "Ends the session by adding the token to the blacklist."
+          },
+          "response": []
+        },
+        {
+          "name": "Use user1's token after logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Token is rejected because it was logged out\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Token has been logged out\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "A logged-out token is rejected, even though it has not expired yet."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout without a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "Logging out needs a valid token."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout user2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{user2_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "Logs out user2."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "Logs out the admin. The collection ends with every account logged out."
+          },
+          "response": []
+        }
+      ],
+      "description": "Logs out every account and checks that a logged-out token is rejected."
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": ""
+    },
+    {
+      "key": "auth_password_0cu6",
+      "secret": true,
+      "source": {
+        "provider": "postman",
+        "postman": {
+          "type": "cloud",
+          "secretId": "be23abc5-6037-4902-a0c0-baceba50c023",
+          "vaultId": "21c462a2-e75e-40b9-b8b0-de213e1bd275"
+        }
+      }
+    },
+    {
+      "key": "auth_password_09vu",
+      "secret": true,
+      "source": {
+        "provider": "postman",
+        "postman": {
+          "type": "cloud",
+          "secretId": "c92eaaad-742b-4f62-a098-3285d5d71f36",
+          "vaultId": "21c462a2-e75e-40b9-b8b0-de213e1bd275"
+        }
+      }
+    },
+    {
+      "key": "auth_password_0woa",
+      "secret": true,
+      "source": {
+        "provider": "postman",
+        "postman": {
+          "type": "cloud",
+          "secretId": "740c1fdd-06b8-492f-bd1d-91d2b31d2836",
+          "vaultId": "21c462a2-e75e-40b9-b8b0-de213e1bd275"
+        }
+      }
+    }
+  ]
+}

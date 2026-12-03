@@ -13,8 +13,9 @@ Built with **Python Flask** and **MongoDB**: 3,375 real plaques, searchable by t
 - **Nearby plaques** within a radius of a location, with distance and walking time (`$geoNear`)
 - **Visits**: users check in and rate a plaque (history, condition, accessibility), with pagination, sorting and partial edits
 - **Photos**: users upload photos of plaques; images are re-encoded so location data (EXIF/GPS) is removed
-- **Analytics** built with MongoDB aggregation pipelines: plaques per borough and decade, average ratings, top-rated plaques, professions, ages, and personal stats and progress
-- **Accounts**: sign-up with a human check and an emailed 6-digit code, login with JWT, logout, password reset, admin role
+- **Plaque cards**: list results (search, nearby, favourites) include `photo_thumb`, `rating` and `review_count`, worked out inside the aggregation so the visits and photos arrays are never sent
+- **Analytics** for logged-in users, built with MongoDB aggregation pipelines: plaques per borough and decade, average ratings, top-rated plaques, professions, ages, and personal stats and progress
+- **Accounts**: sign-up with a human check and an emailed 6-digit code, login with JWT or Google, logout, password reset, admin role
 - **Favourites** and **problem reports** reviewed by admins
 - Structured with **Flask Blueprints**; rate limiting and validation on every input
 
@@ -57,6 +58,8 @@ blue-plaques-api/
 ├── london_plaques_raw.json raw Open Plaques data
 ├── borough_cache.json      borough of each plaque (from postcodes.io)
 ├── plaques.json            the dataset to import
+├── tests/                  unit tests (run against a separate test database)
+├── postman/                Postman collection
 ├── requirements.txt
 └── .env.example
 ```
@@ -95,6 +98,9 @@ Paste the printed value after `SECRET_KEY=` in `.env`. The app refuses to start 
 | `EMAIL_MODE` | `console` prints emails in the terminal; `smtp` sends them through Gmail |
 | `SMTP_USER`, `SMTP_PASSWORD` | only needed for `smtp` |
 | `FLASK_DEBUG` | `1` for development, `0` otherwise |
+| `GOOGLE_CLIENT_ID` | optional; only needed for "Continue with Google" |
+| `MONGO_DB` | database name, default `plaquesDB`. The tests set it to `plaquesDB_test` themselves |
+| `FRONTEND_ORIGINS` | addresses allowed to call the API from a browser (CORS), separated by commas. Default `http://localhost:4200,http://127.0.0.1:4200` |
 
 ### 3. Database
 
@@ -123,6 +129,16 @@ python app.py
 
 The API runs at **http://127.0.0.1:5001**. Indexes are created automatically on startup.
 
+### 5. Tests
+
+With MongoDB running:
+
+```bash
+venv/bin/python -m unittest discover -s tests -t .
+```
+
+The tests use their own database, `plaquesDB_test`, which they empty and fill with sample plaques; `plaquesDB` is never touched. On Windows use `venv\Scripts\python`.
+
 ---
 
 ## Front end
@@ -141,7 +157,7 @@ Start this API first, then follow the front end's README (`npm install`, then `n
 | `admin1` | `AdminPass123` | admin |
 | `user0` … `user9` | `UserPass123` | user |
 
-**Logging in:** `GET /api/v1.0/login` with Basic Auth returns a token. Send it in the `x-access-token` header on protected routes. Tokens last 30 minutes.
+**Logging in:** `GET /api/v1.0/login` with Basic Auth (username or email) returns a token. Send it in the `x-access-token` header on protected routes, including all analytics routes. Tokens last 30 minutes.
 
 **Signing up in test mode:** send `captcha_token=XXXX.DUMMY.TOKEN.XXXX` with `POST /register`. With `EMAIL_MODE=console`, the 6-digit code appears in the terminal running the app.
 
@@ -150,6 +166,14 @@ Start this API first, then follow the front end's README (`npm install`, then `n
 ## Endpoints
 
 All routes start with `/api/v1.0` except `/`. **User** means any logged-in account; **Admin** means an admin account. Paginated routes accept `pn` (page) and `ps` (page size, 1–100) and return `total`, `page`, `page_size` and `pages`.
+
+**Card fields:** `/plaques/search`, `/plaques/nearby` and `/users/me/favourites` add three fields to each plaque, for showing it as a card:
+
+| Field | Meaning |
+|---|---|
+| `photo_thumb` | full URL of the thumbnail of the plaque's first photo, or `null` if it has none |
+| `rating` | average of all ratings (history, condition, accessibility), rounded to 1 decimal, or `null` with no reviews |
+| `review_count` | number of visits that include ratings |
 
 ### Plaques
 
@@ -161,11 +185,12 @@ All routes start with `/api/v1.0` except `/`. **User** means any logged-in accou
 | POST | `/plaques` | Admin | Add a plaque |
 | PUT | `/plaques/<id>` | Admin | Edit a plaque (send only the fields to change) |
 | DELETE | `/plaques/<id>` | Admin | Delete a plaque, its photos, reports and favourites |
-| GET | `/plaques/search` | Public | Search: `q`, `borough`, `colour`, `category`, `from_year`, `to_year`, `alive_in`, `sort` (`ref`, `year`, `views`), `order` |
-| GET | `/plaques/nearby` | Public | `lat`, `lng`, `radius` (metres), `limit`; adds distance and walking minutes |
+| GET | `/plaques/search` | Public | Search: `q`, `borough`, `colour`, `category`, `from_year`, `to_year`, `alive_in`, `sort` (`ref`, `year`, `views`), `order`; paginated, with card fields |
+| GET | `/plaques/nearby` | Public | `lat`, `lng`, `radius` (metres), `limit`; adds distance, walking minutes and card fields |
 | GET | `/plaques/random` | Public | One random plaque, without its visits and photos; optional `borough` |
 | GET | `/plaques/most-viewed` | Public | Most viewed plaques; `limit` 1–50 |
 | GET | `/boroughs` | Public | The 33 accepted borough names |
+| GET | `/colours` | Public | The accepted plaque colours |
 
 ### Visits
 
@@ -194,7 +219,8 @@ All routes start with `/api/v1.0` except `/`. **User** means any logged-in accou
 | POST | `/register/verify` | Public | `email`, `code`; creates the account |
 | POST | `/password/forgot` | Public | `email`; emails a reset code |
 | POST | `/password/reset` | Public | `email`, `code`, `new_password` |
-| GET | `/login` | Basic Auth | Returns a JWT |
+| GET | `/login` | Basic Auth | Returns a JWT; wrong details give 401 `Wrong email, username or password` |
+| POST | `/login/google` | Public | `credential` (Google ID token), `accept_terms` for a new account; returns a JWT |
 | GET | `/logout` | User | Ends the token |
 | GET | `/users/me` | User | Your profile |
 | PUT | `/users/me/password` | User | `old_password`, `new_password` |
@@ -207,21 +233,23 @@ All routes start with `/api/v1.0` except `/`. **User** means any logged-in accou
 | Method | URL | Access | Description |
 |---|---|---|---|
 | POST | `/users/me/favourites/<id>` | User | Save a plaque |
-| GET | `/users/me/favourites` | User | Your saved plaques |
+| GET | `/users/me/favourites` | User | Your saved plaques, with card fields |
 | DELETE | `/users/me/favourites/<id>` | User | Remove a saved plaque |
 | GET | `/users/me/stats` | User | Your visits, average rating given, boroughs visited |
 | GET | `/users/me/progress` | User | Percentage of each borough's plaques you have visited |
 
 ### Analytics
 
+All analytics routes need a login (`x-access-token` header).
+
 | Method | URL | Access | Description |
 |---|---|---|---|
-| GET | `/analytics/boroughs` | Public | Plaques and views per borough |
-| GET | `/analytics/ratings` | Public | Average ratings per borough |
-| GET | `/analytics/decades` | Public | Plaques erected per decade |
-| GET | `/analytics/top-rated` | Public | Best average rating; `min_visits`, `limit` |
-| GET | `/analytics/professions` | Public | People per category |
-| GET | `/analytics/ages` | Public | Average, youngest and oldest age at death |
+| GET | `/analytics/boroughs` | User | Plaques and views per borough |
+| GET | `/analytics/ratings` | User | Average ratings per borough |
+| GET | `/analytics/decades` | User | Plaques erected per decade |
+| GET | `/analytics/top-rated` | User | Best average rating; `min_visits`, `limit` |
+| GET | `/analytics/professions` | User | People per category |
+| GET | `/analytics/ages` | User | Average, youngest and oldest age at death |
 
 ### Reports
 
@@ -246,7 +274,16 @@ curl "http://127.0.0.1:5001/api/v1.0/plaques/nearby?lat=51.508&lng=-0.128&radius
 TOKEN=$(curl -s -u user1:UserPass123 http://127.0.0.1:5001/api/v1.0/login | python -c "import sys, json; print(json.load(sys.stdin)['token'])")
 curl -X POST -H "x-access-token: $TOKEN" -F history=5 -F condition=4 -F accessibility=3 \
      http://127.0.0.1:5001/api/v1.0/plaques/<id>/visits
+
+# analytics need the token too
+curl -H "x-access-token: $TOKEN" "http://127.0.0.1:5001/api/v1.0/analytics/top-rated?limit=5"
 ```
+
+---
+
+## Postman
+
+`postman/Blue_Plaques_API.postman_collection.json` holds a request, with tests, for each route. Import it into Postman, set `base_url` to `http://127.0.0.1:5001/api/v1.0` and the three password variables to the test account passwords, then run the whole collection: it logs in, creates a test plaque, uses it, and deletes everything it created. Tokens are kept in the `user_token`, `user2_token` and `admin_token` variables and sent in the `x-access-token` header.
 
 ---
 
