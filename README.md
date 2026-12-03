@@ -60,6 +60,7 @@ blue-plaques-api/
 ├── plaques.json            the dataset to import
 ├── tests/                  unit tests (run against a separate test database)
 ├── postman/                Postman collection
+├── docs/ENDPOINTS.md       full endpoint reference
 ├── requirements.txt
 └── .env.example
 ```
@@ -164,6 +165,8 @@ Start this API first, then follow the front end's README (`npm install`, then `n
 ---
 
 ## Endpoints
+
+The full reference, with every parameter, error message, rate limit and the front-end page that uses each route, is in **[docs/ENDPOINTS.md](docs/ENDPOINTS.md)**. A summary:
 
 All routes start with `/api/v1.0` except `/`. **User** means any logged-in account; **Admin** means an admin account. Paginated routes accept `pn` (page) and `ps` (page size, 1–100) and return `total`, `page`, `page_size` and `pages`.
 
