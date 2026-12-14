@@ -1,8 +1,17 @@
+"""Creates the test accounts. Deletes every existing user first, so it only runs on a local database."""
+import os
+
 import bcrypt
 from pymongo import MongoClient
 
-users = MongoClient("mongodb://localhost:27017").plaquesDB.users
-users.delete_many({})                              
+from config import is_local_mongo                   # also loads .env
+
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+if not is_local_mongo(MONGO_URI):
+    raise SystemExit("create_users.py only runs against a local MongoDB: MONGO_URI must point at localhost")
+
+users = MongoClient(MONGO_URI)[os.getenv("MONGO_DB", "plaquesDB")].users
+users.delete_many({})
 users.create_index("username", unique=True)      
 
 

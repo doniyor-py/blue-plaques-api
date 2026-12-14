@@ -1,9 +1,13 @@
 """Values shared by every file: settings from .env, and the MongoDB connection."""
 import os
-from dotenv import load_dotenv
 from pymongo import MongoClient
 
-load_dotenv()
+from config import production_problems             # also loads .env
+
+APP_ENV = os.getenv("APP_ENV", "development")       # "development" or "production"
+if APP_ENV not in ("development", "production"):
+    raise SystemExit('APP_ENV must be "development" or "production"')
+
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY or len(SECRET_KEY) < 32 or SECRET_KEY.startswith("change-"):
     raise SystemExit('SECRET_KEY must be 32+ random characters, make one with: '
@@ -13,6 +17,8 @@ TURNSTILE_SECRET = os.getenv("TURNSTILE_SECRET")          # Cloudflare human che
 EMAIL_MODE = os.getenv("EMAIL_MODE", "console")           # "console" or "smtp"
 SMTP_USER = os.getenv("SMTP_USER")                        # only needed for "smtp"
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
+SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")    # SSL connection, e.g. port 465
+SMTP_PORT = os.getenv("SMTP_PORT", "465")
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")          # optional: only needed for "Continue with Google"
 
 
@@ -22,13 +28,22 @@ if EMAIL_MODE not in ("console", "smtp"):
     raise SystemExit('EMAIL_MODE must be "console" or "smtp"')
 if EMAIL_MODE == "smtp" and not (SMTP_USER and SMTP_PASSWORD):
     raise SystemExit("EMAIL_MODE=smtp needs SMTP_USER and SMTP_PASSWORD in .env")
+if not SMTP_PORT.isdigit():
+    raise SystemExit("SMTP_PORT must be a whole number")
+SMTP_PORT = int(SMTP_PORT)
+
+# production refuses unsafe settings (names only, never values)
+problems = production_problems()
+if problems:
+    raise SystemExit("APP_ENV=production but: " + "; ".join(problems))
 
 
 # Photo uploads are saved in the "uploads" folder next to this file
 UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 
 # MongoDB connection, collections and indexes
-client = MongoClient("mongodb://localhost:27017")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+client = MongoClient(MONGO_URI)
 db = client[os.getenv("MONGO_DB", "plaquesDB")]          # the tests use plaquesDB_test
 plaques = db.plaques
 users = db.users

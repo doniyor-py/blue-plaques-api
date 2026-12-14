@@ -9,18 +9,19 @@ import requests
 from flask import request
 from pymongo import ReturnDocument
 
-from globals import (EMAIL_MODE, SMTP_USER, SMTP_PASSWORD, TURNSTILE_SECRET, otps)
+from globals import (EMAIL_MODE, SMTP_USER, SMTP_PASSWORD, SMTP_HOST, SMTP_PORT, TURNSTILE_SECRET, otps)
 
 
 def send_email(to, subject, body):
-    """Console mode prints the email in the terminal; smtp mode really sends it via Gmail."""
+    """Console mode prints the email in the terminal; smtp mode really sends it (Gmail by default).
+    Raises smtplib.SMTPException or OSError if it can't be sent."""
     if EMAIL_MODE == "smtp":
         msg = EmailMessage()
         msg["Subject"] = subject
         msg["From"] = SMTP_USER
         msg["To"] = to
         msg.set_content(body)
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as server:
+        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=10) as server:
             server.login(SMTP_USER, SMTP_PASSWORD)
             server.send_message(msg)
     else:
