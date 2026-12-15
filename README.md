@@ -1,36 +1,38 @@
 # London Blue Plaques Explorer API
 
-A REST API for exploring London's commemorative plaques: who lived where, when, and what visitors think of them today.
+Find, explore and review 3,375 of London's commemorative plaques: who lived where, when, and what visitors think of them today.
 
-Built with **Python Flask** and **MongoDB**: 3,375 real plaques, searchable by text, place, year and person, with check-ins, ratings, photos and analytics.
+[![CI](https://github.com/doniyor-py/blue-plaques-api/actions/workflows/ci.yml/badge.svg)](https://github.com/doniyor-py/blue-plaques-api/actions/workflows/ci.yml)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
+
+- **Live site:** [plaques.doniyor.dev](https://plaques.doniyor.dev)
+- **API base URL:** [blue-plaques-api.onrender.com/api/v1.0](https://blue-plaques-api.onrender.com/api/v1.0)
+- **Front end (Angular):** [github.com/doniyor-py/blue-plaques-fe](https://github.com/doniyor-py/blue-plaques-fe)
+
+> The API runs on a free hosting plan that sleeps when idle, so the first request after a quiet spell can take up to a minute. Later requests are fast.
+
+| Home | Map |
+|---|---|
+| ![Home page with search and featured plaques](docs/screenshots/home.png) | ![Map of plaques near the user](docs/screenshots/map.png) |
+
+**Architecture:** Angular on Netlify → Flask API on Render → MongoDB Atlas (with GridFS for photos), and Resend for email.
 
 ---
 
 ## Features
 
-- **3,375 real London plaques** from Open Plaques, each with the people it commemorates and their life events
-- **Search and filters**: free text, borough, colour, category, year erected, and "someone on the plaque was alive in year X"
-- **Nearby plaques** within a radius of a location, with distance and walking time (`$geoNear`)
-- **Visits**: users check in and rate a plaque (history, condition, accessibility), with pagination, sorting and partial edits
-- **Photos**: users upload photos of plaques; images are re-encoded so location data (EXIF/GPS) is removed, and stored in MongoDB GridFS
-- **Plaque cards**: list results (search, nearby, favourites) include `photo_thumb`, `rating` and `review_count`, worked out inside the aggregation so the visits and photos arrays are never sent
-- **Analytics** for logged-in users, built with MongoDB aggregation pipelines: plaques per borough and decade, average ratings, top-rated plaques, professions, ages, and personal stats and progress
-- **Accounts**: sign-up with a human check and an emailed 6-digit code, login with JWT or Google, logout, password reset, admin role
+- **3,375 real plaques** from Open Plaques, with the people they commemorate and their life events
+- **Search and filters** by text, borough, colour, category, year erected, and "someone on the plaque was alive in year X"
+- **Nearby plaques** with distance and walking time (`$geoNear`)
+- **Check-ins and ratings** (history, condition, accessibility), with pagination, sorting and partial edits
+- **Photos** re-encoded to strip location data (EXIF/GPS), with thumbnails, stored in GridFS
+- **Plaque cards** in list results with `photo_thumb`, `rating` and `review_count`, worked out inside the aggregation so the visits and photos arrays are never sent
+- **Analytics** for logged-in users (MongoDB aggregation pipelines): plaques per borough and decade, ratings, top-rated plaques, professions, ages, personal stats and progress
+- **Accounts**: sign-up with a human check and an emailed 6-digit code, login with JWT or Google, password reset, admin role
 - **Favourites** and **problem reports** reviewed by admins
-- Structured with **Flask Blueprints**; rate limiting and validation on every input
+- **Flask Blueprints**, rate limiting and validation on every input, and automated tests in CI
 
----
-
-## Tech stack
-
-| Area | Technology |
-|---|---|
-| Language | Python 3.12 |
-| Web framework | Flask, Flask Blueprints, Flask-CORS, Flask-Limiter |
-| Database | MongoDB 7 with PyMongo |
-| Authentication | JWT (PyJWT), bcrypt password hashing |
-| Human check | Cloudflare Turnstile |
-| Images | Pillow |
+**Tech stack:** Python 3.12 · Flask (Blueprints, Flask-CORS, Flask-Limiter) · MongoDB 7 with PyMongo and GridFS · JWT (PyJWT) and bcrypt · Cloudflare Turnstile · Pillow · Resend (HTTPS email) · gunicorn · GitHub Actions
 
 ---
 
@@ -65,6 +67,8 @@ blue-plaques-api/
 ├── tests/                  unit tests (run against a separate test database)
 ├── postman/                Postman collection
 ├── docs/ENDPOINTS.md       full endpoint reference
+├── docs/screenshots/       screenshots used in this README
+├── .github/workflows/ci.yml  runs the tests on every push and pull request
 ├── requirements.txt        every runtime package, pinned
 ├── .python-version         3.12
 └── .env.example
@@ -136,14 +140,13 @@ venv/bin/python -m unittest discover -s tests -t .
 
 The tests use their own database, `plaquesDB_test`, which they empty and fill with sample plaques; `plaquesDB` is never touched. On Windows use `venv\Scripts\python`.
 
+GitHub Actions runs the same command on every push and pull request (Python 3.12 with a MongoDB 7 service container, test-only settings), see `.github/workflows/ci.yml`.
+
 ---
 
 ## Front end
 
-The Angular front end for this API is in a separate repository:
-[github.com/doniyor-py/blue-plaques-fe](https://github.com/doniyor-py/blue-plaques-fe)
-
-Start this API first, then follow the front end's README (`npm install`, then `npm start`) and open http://localhost:4200.
+The Angular front end is in [github.com/doniyor-py/blue-plaques-fe](https://github.com/doniyor-py/blue-plaques-fe). To run both locally, start this API first, then follow the front end's README (`npm install`, then `npm start`) and open http://localhost:4200.
 
 ---
 
