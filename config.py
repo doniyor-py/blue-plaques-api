@@ -33,8 +33,13 @@ def production_problems(env=os.environ):
     problems = []
     if env.get("TURNSTILE_SECRET") in TURNSTILE_TEST_SECRETS:
         problems.append("TURNSTILE_SECRET is a Cloudflare test key")
-    if env.get("EMAIL_MODE", "console") != "smtp":
-        problems.append('EMAIL_MODE must be "smtp"')
+    email_mode = env.get("EMAIL_MODE", "console")
+    if email_mode not in ("smtp", "resend"):
+        problems.append('EMAIL_MODE must be "smtp" or "resend"')
+    if email_mode == "resend":
+        for name in ["RESEND_API_KEY", "EMAIL_FROM"]:
+            if not env.get(name):
+                problems.append(name + " is not set")
     if not env.get("FRONTEND_ORIGINS"):
         problems.append("FRONTEND_ORIGINS is not set")
     if not env.get("MONGO_URI") or is_local_mongo(env["MONGO_URI"]):

@@ -15,7 +15,9 @@ if not SECRET_KEY or len(SECRET_KEY) < 32 or SECRET_KEY.startswith("change-"):
                      'python -c "import secrets; print(secrets.token_hex(32))"')
 
 TURNSTILE_SECRET = os.getenv("TURNSTILE_SECRET")          # Cloudflare human check
-EMAIL_MODE = os.getenv("EMAIL_MODE", "console")           # "console" or "smtp"
+EMAIL_MODE = os.getenv("EMAIL_MODE", "console")           # "console", "smtp" or "resend"
+RESEND_API_KEY = os.getenv("RESEND_API_KEY")              # only needed for "resend"
+EMAIL_FROM = os.getenv("EMAIL_FROM")                      # sender for "resend", e.g. Name <no-reply@example.com>
 SMTP_USER = os.getenv("SMTP_USER")                        # only needed for "smtp"
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")    # SSL connection, e.g. port 465
@@ -25,10 +27,13 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")          # optional: only neede
 
 if not TURNSTILE_SECRET:
     raise SystemExit("TURNSTILE_SECRET missing: add it to .env (test key: 1x0000000000000000000000000000000AA)")
-if EMAIL_MODE not in ("console", "smtp"):
-    raise SystemExit('EMAIL_MODE must be "console" or "smtp"')
+if EMAIL_MODE not in ("console", "smtp", "resend"):
+    raise SystemExit('EMAIL_MODE must be "console", "smtp" or "resend"')
 if EMAIL_MODE == "smtp" and not (SMTP_USER and SMTP_PASSWORD):
     raise SystemExit("EMAIL_MODE=smtp needs SMTP_USER and SMTP_PASSWORD in .env")
+missing = [name for name, value in [("RESEND_API_KEY", RESEND_API_KEY), ("EMAIL_FROM", EMAIL_FROM)] if not value]
+if EMAIL_MODE == "resend" and missing:
+    raise SystemExit("EMAIL_MODE=resend needs " + " and ".join(missing) + " in .env")
 if not SMTP_PORT.isdigit():
     raise SystemExit("SMTP_PORT must be a whole number")
 SMTP_PORT = int(SMTP_PORT)

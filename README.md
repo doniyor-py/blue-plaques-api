@@ -334,14 +334,18 @@ Set these in the host's settings or secret store, never in the repository.
 | `MONGO_DB` | Database name. Default `plaquesDB` (the tests use `plaquesDB_test`) | Your database name |
 | `FRONTEND_ORIGINS` | Websites allowed to call the API from a browser (CORS), separated by commas. Default `http://localhost:4200,http://127.0.0.1:4200` | *Checked:* must be set, e.g. `https://plaques.example.com` |
 | `TURNSTILE_SECRET` | Cloudflare Turnstile secret for the sign-up human check | *Checked:* a real secret, not one of Cloudflare's test keys. Restrict the widget to your domain in the Cloudflare dashboard |
-| `EMAIL_MODE` | `console` prints emails (with their codes) in the log; `smtp` sends them. Default `console` | *Checked:* `smtp` |
-| `SMTP_USER`, `SMTP_PASSWORD` | Mail account used to send codes; required when `EMAIL_MODE=smtp` | The sending account and its app password |
-| `SMTP_HOST`, `SMTP_PORT` | Mail server, reached over SSL. Default `smtp.gmail.com` and `465` | Your provider's SSL host and port |
+| `EMAIL_MODE` | `console` prints emails (with their codes) in the log; `smtp` sends them through a mail server; `resend` sends them through the Resend HTTPS API. Default `console` | *Checked:* `resend` (or `smtp`, see below) |
+| `RESEND_API_KEY` | Resend API key, sent as a Bearer token; required when `EMAIL_MODE=resend` | *Checked when `resend`:* must be set |
+| `EMAIL_FROM` | Sender for `resend`, e.g. `Blue Plaques Explorer <no-reply@mail.example.com>`, on a domain verified in Resend | *Checked when `resend`:* must be set |
+| `SMTP_USER`, `SMTP_PASSWORD` | Mail account used to send codes; required when `EMAIL_MODE=smtp` | Only if you use `smtp` |
+| `SMTP_HOST`, `SMTP_PORT` | Mail server, reached over SSL. Default `smtp.gmail.com` and `465` | Only if you use `smtp` |
 | `GOOGLE_CLIENT_ID` | Optional; enables "Continue with Google" | The OAuth client ID for your production domain |
 | `RATELIMIT_STORAGE_URI` | Where rate-limit counts are kept. Default `memory://` (per process, reset on restart) | `memory://` with one worker, or e.g. `redis://host:6379` to share counts |
 | `FLASK_DEBUG` | `1` turns on Flask's debugger when running `python app.py` | *Checked:* must not be `1` |
 
-If sending an email fails, sign-up answers `503` so the user can try again, and password reset gives its usual reply so it never reveals which emails have accounts. The error type is written to the server log.
+**Sending email in production:** many free hosting plans block outgoing SMTP ports (25, 465 and 587), so `smtp` would fail there. Production therefore uses `EMAIL_MODE=resend`, which sends each email with one HTTPS request to Resend (`https://api.resend.com/emails`, 10-second timeout). Verify your sending domain in Resend and use an address on it for `EMAIL_FROM`. `smtp` still works on hosts that allow it.
+
+If sending an email fails (a network error, a timeout, or an error reply from the mail service), sign-up answers `503` so the user can try again, and password reset gives its usual reply so it never reveals which emails have accounts. Only the error type, or the reply's status code, is written to the server log: never the API key or the reply body.
 
 ### Loading data into a cloud database
 

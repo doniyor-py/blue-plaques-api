@@ -9,13 +9,42 @@ import requests
 from flask import request
 from pymongo import ReturnDocument
 
-from globals import (EMAIL_MODE, SMTP_USER, SMTP_PASSWORD, SMTP_HOST, SMTP_PORT, TURNSTILE_SECRET, otps)
+from globals import (EMAIL_MODE, SMTP_USER, SMTP_PASSWORD, SMTP_HOST, SMTP_PORT,
+                     RESEND_API_KEY, EMAIL_FROM, TURNSTILE_SECRET, otps)
+
+RESEND_URL = "https://api.resend.com/emails"
+
+
+class EmailNotSent(Exception):
+    """The email service answered, but not with success (holds only the status code)."""
+    def __init__(self, status_code):
+        super().__init__(f"status {status_code}")
+        self.status_code = status_code
+
+
+# everything send_email can raise when an email can't be sent (requests errors are OSErrors too)
+EMAIL_ERRORS = (smtplib.SMTPException, OSError, EmailNotSent)
+
+
+def email_error_summary(error):
+    """Safe to log: the error type, plus the status code for a refused send. Never the reply body."""
+    if isinstance(error, EmailNotSent):
+        return f"EmailNotSent (status {error.status_code})"
+    return type(error).__name__
 
 
 def send_email(to, subject, body):
-    """Console mode prints the email in the terminal; smtp mode really sends it (Gmail by default).
-    Raises smtplib.SMTPException or OSError if it can't be sent."""
-    if EMAIL_MODE == "smtp":
+    """Console mode prints the email in the terminal; smtp mode sends it through a mail server
+    (Gmail by default); resend mode sends it through the Resend HTTPS API.
+    Raises one of EMAIL_ERRORS if it can't be sent."""
+    if EMAIL_MODE == "resend":
+        reply = requests.post(RESEND_URL,
+                              headers={"Authorization": "Bearer " + RESEND_API_KEY},
+                              json={"from": EMAIL_FROM, "to": [to], "subject": subject, "text": body},
+                              timeout=10)
+        if not 200 <= reply.status_code < 300:
+            raise EmailNotSent(reply.status_code)
+    elif EMAIL_MODE == "smtp":
         msg = EmailMessage()
         msg["Subject"] = subject
         msg["From"] = SMTP_USER

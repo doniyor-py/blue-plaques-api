@@ -1,7 +1,6 @@
 """Sign-up with email code, Google sign-in, password reset, login and logout."""
 import re
 import secrets
-import smtplib
 from datetime import datetime, timedelta, timezone
 from functools import partial
 
@@ -16,7 +15,7 @@ from globals import SECRET_KEY, GOOGLE_CLIENT_ID, users
 from decorators import jwt_required, blacklist_token
 from extensions import limiter
 from helpers import password_too_long
-from otp import send_email, create_otp, check_otp, is_human
+from otp import send_email, create_otp, check_otp, is_human, EMAIL_ERRORS, email_error_summary
 
 auth_bp = Blueprint("auth_bp", __name__)
 
@@ -90,8 +89,8 @@ def register():
     try:
         send_email(email, "Your Blue Plaques sign-up code",
                    f"Your code is {code}. It expires in 10 minutes.")
-    except (smtplib.SMTPException, OSError) as e:
-        current_app.logger.error("Sign-up email not sent: %s", type(e).__name__)
+    except EMAIL_ERRORS as e:
+        current_app.logger.error("Sign-up email not sent: %s", email_error_summary(e))
         return make_response(jsonify({"error": "We couldn't send the email, please try again later"}), 503)
 
     return make_response(jsonify({
@@ -136,9 +135,9 @@ def forgot_password():
             send_email(email, "Your Blue Plaques password reset code",
                        f"Your code is {code}. It expires in 10 minutes. "
                        f"If you didn't ask for this, ignore this email.")
-        except (smtplib.SMTPException, OSError) as e:
+        except EMAIL_ERRORS as e:
             # same reply as an unknown email, so nobody learns which emails have accounts
-            current_app.logger.error("Password reset email not sent: %s", type(e).__name__)
+            current_app.logger.error("Password reset email not sent: %s", email_error_summary(e))
     return make_response(jsonify({
         "message": "If that email is registered, we've sent a 6-digit code."
     }), 200)
