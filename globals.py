@@ -1,5 +1,6 @@
 """Values shared by every file: settings from .env, and the MongoDB connection."""
 import os
+from gridfs import GridFSBucket
 from pymongo import MongoClient
 
 from config import production_problems             # also loads .env
@@ -38,9 +39,6 @@ if problems:
     raise SystemExit("APP_ENV=production but: " + "; ".join(problems))
 
 
-# Photo uploads are saved in the "uploads" folder next to this file
-UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
-
 # MongoDB connection, collections and indexes
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 client = MongoClient(MONGO_URI)
@@ -52,6 +50,10 @@ blacklist = db.blacklist
 reports = db.reports
 
 otps = db.otps
+
+# photo files (full size and thumbnail) live in GridFS, in the "photos" bucket
+photo_files = GridFSBucket(db, bucket_name="photos")
+db["photos.files"].create_index("metadata.plaque_id")     # deleting a plaque's files
 
 # MongoDB deletes expired codes automatically (TTL index)
 otps.create_index("expires_at", expireAfterSeconds=0)

@@ -12,7 +12,7 @@ Built with **Python Flask** and **MongoDB**: 3,375 real plaques, searchable by t
 - **Search and filters**: free text, borough, colour, category, year erected, and "someone on the plaque was alive in year X"
 - **Nearby plaques** within a radius of a location, with distance and walking time (`$geoNear`)
 - **Visits**: users check in and rate a plaque (history, condition, accessibility), with pagination, sorting and partial edits
-- **Photos**: users upload photos of plaques; images are re-encoded so location data (EXIF/GPS) is removed
+- **Photos**: users upload photos of plaques; images are re-encoded so location data (EXIF/GPS) is removed, and stored in MongoDB GridFS
 - **Plaque cards**: list results (search, nearby, favourites) include `photo_thumb`, `rating` and `review_count`, worked out inside the aggregation so the visits and photos arrays are never sent
 - **Analytics** for logged-in users, built with MongoDB aggregation pipelines: plaques per borough and decade, average ratings, top-rated plaques, professions, ages, and personal stats and progress
 - **Accounts**: sign-up with a human check and an emailed 6-digit code, login with JWT or Google, logout, password reset, admin role
@@ -54,6 +54,9 @@ blue-plaques-api/
 │   ├── users/users.py          profile, favourites, personal stats, admin user list
 │   ├── analytics/analytics.py  aggregation pipelines
 │   └── reports/reports.py      problem reports
+├── scripts/
+│   ├── export_public_plaques.py    official plaque data without user content, for a new database
+│   └── migrate_photos_to_gridfs.py moves photos from the old uploads/ folder into GridFS
 ├── convert_real_data.py    turns the raw Open Plaques file into plaques.json
 ├── create_users.py         creates the test accounts
 ├── london_plaques_raw.json raw Open Plaques data
@@ -287,7 +290,7 @@ curl -H "x-access-token: $TOKEN" "http://127.0.0.1:5001/api/v1.0/analytics/top-r
 
 - **Source:** [Open Plaques](https://openplaques.org) London data (2021 dump), public domain.
 - **Conversion:** `convert_real_data.py` keeps only plaques in the 33 London boroughs, finds each plaque's borough from its coordinates (postcodes.io, cached in `borough_cache.json`), splits plaques that name several people, and reads birth, death and life events from the inscriptions.
-- **Test data:** the `visits`, ratings and `views` in `plaques.json` are generated for testing. Photos start empty.
+- **Test data:** the `visits`, ratings and `views` in `plaques.json` are generated for testing. Photos start empty. A cloud database is loaded from a public export without them instead, see [Loading data into a cloud database](#loading-data-into-a-cloud-database).
 
 To rebuild `plaques.json` from the raw file: `python convert_real_data.py` (add `--offline` to use only the cache).
 
@@ -340,6 +343,28 @@ Set these in the host's settings or secret store, never in the repository.
 
 If sending an email fails, sign-up answers `503` so the user can try again, and password reset gives its usual reply so it never reveals which emails have accounts. The error type is written to the server log.
 
+### Loading data into a cloud database
+
+Don't import `plaques.json` into a live database: it contains generated test check-ins. Load the public export instead, which keeps the official plaque data (titles, inscriptions, people, locations, boroughs and so on) and resets everything users create to a fresh plaque's defaults: `visits` and `photos` become empty lists and `views` becomes 0.
+
+1. Make the export from your local database (it only reads; set `MONGO_DB` if yours isn't `plaquesDB`):
+
+   ```bash
+   python scripts/export_public_plaques.py
+   ```
+
+   This writes `export/plaques_public.json` (the `export/` folder is not committed).
+
+2. Import it into the cloud database, using the same connection string as `MONGO_URI` (keep it out of your shell history, for example by reading it from a file):
+
+   ```bash
+   mongoimport --uri "$MONGO_URI" --db plaquesDB --collection plaques --file export/plaques_public.json --jsonArray --drop
+   ```
+
+3. Start the API once so it creates its indexes, then create the first admin account by signing up and setting `admin: true` on it in the database. `create_users.py` only runs against a local database.
+
+Photos live in GridFS (bucket `photos`, in the same database). To move photos from an older install that kept them in `uploads/`, run `python scripts/migrate_photos_to_gridfs.py` with that database's `MONGO_URI` and `MONGO_DB`; it only reports what it would do until you add `--apply`, and it is safe to run twice.
+
 ### Also before going live
 
 - Serve the API and the front end over HTTPS only, with an HSTS header.
@@ -353,7 +378,7 @@ If sending an email fails, sign-up answers `503` so the user can try again, and 
 - Categories come from Open Plaques and are sometimes inaccurate; many plaques are in the category "other".
 - Birth, death and life events are read from inscription text, so a small number of names or dates may be incomplete.
 - By default rate limits are stored in memory, so they reset when the app restarts and the API should run as a single process (see [Deploying to production](#deploying-to-production)).
-- Uploaded photos are stored on the server's disk in `uploads/`.
+- Uploaded photos are stored in MongoDB GridFS, so the database grows with every photo (at most 10 per plaque, resized to 1600 px).
 
 ---
 

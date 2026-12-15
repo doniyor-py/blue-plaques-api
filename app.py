@@ -4,7 +4,7 @@ import os
 from flask import Flask, make_response, jsonify, request
 from flask_cors import CORS
 from werkzeug.middleware.proxy_fix import ProxyFix
-from globals import UPLOAD_FOLDER, APP_ENV
+from globals import APP_ENV
 from extensions import limiter
 from blueprints.plaques.plaques import plaques_bp
 from blueprints.visits.visits import visits_bp
@@ -22,7 +22,6 @@ if APP_ENV == "production":
 CORS(app, origins=os.getenv("FRONTEND_ORIGINS", "http://localhost:4200,http://127.0.0.1:4200").split(","))
 limiter.init_app(app)
 
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024        # 5 MB upload limit
 
 for blueprint in [plaques_bp, visits_bp, photos_bp, auth_bp, users_bp, analytics_bp, reports_bp]:

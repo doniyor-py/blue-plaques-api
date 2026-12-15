@@ -4,6 +4,7 @@ venv/
 !.env.example
 .DS_Store
 uploads/
+export/
 __pycache__/
 db_export/
 db_export.zip
