@@ -1,36 +1,38 @@
 # London Blue Plaques Explorer API
 
-A REST API for exploring London's commemorative plaques: who lived where, when, and what visitors think of them today.
+Find, explore and review 3,375 of London's commemorative plaques: who lived where, when, and what visitors think of them today.
 
-Built with **Python Flask** and **MongoDB**: 3,375 real plaques, searchable by text, place, year and person, with check-ins, ratings, photos and analytics.
+[![CI](https://github.com/doniyor-py/blue-plaques-api/actions/workflows/ci.yml/badge.svg)](https://github.com/doniyor-py/blue-plaques-api/actions/workflows/ci.yml)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
+
+- **Live site:** [plaques.doniyor.dev](https://plaques.doniyor.dev)
+- **API base URL:** [blue-plaques-api.onrender.com/api/v1.0](https://blue-plaques-api.onrender.com/api/v1.0)
+- **Front end (Angular):** [github.com/doniyor-py/blue-plaques-fe](https://github.com/doniyor-py/blue-plaques-fe)
+
+> The API runs on a free hosting plan that sleeps when idle, so the first request after a quiet spell can take up to a minute. Later requests are fast.
+
+| Home | Map |
+|---|---|
+| ![Home page with search and featured plaques](docs/screenshots/home.png) | ![Map of plaques near the user](docs/screenshots/map.png) |
+
+**Architecture:** Angular on Netlify → Flask API on Render → MongoDB Atlas (with GridFS for photos), and Resend for email.
 
 ---
 
 ## Features
 
-- **3,375 real London plaques** from Open Plaques, each with the people it commemorates and their life events
-- **Search and filters**: free text, borough, colour, category, year erected, and "someone on the plaque was alive in year X"
-- **Nearby plaques** within a radius of a location, with distance and walking time (`$geoNear`)
-- **Visits**: users check in and rate a plaque (history, condition, accessibility), with pagination, sorting and partial edits
-- **Photos**: users upload photos of plaques; images are re-encoded so location data (EXIF/GPS) is removed
-- **Plaque cards**: list results (search, nearby, favourites) include `photo_thumb`, `rating` and `review_count`, worked out inside the aggregation so the visits and photos arrays are never sent
-- **Analytics** for logged-in users, built with MongoDB aggregation pipelines: plaques per borough and decade, average ratings, top-rated plaques, professions, ages, and personal stats and progress
-- **Accounts**: sign-up with a human check and an emailed 6-digit code, login with JWT or Google, logout, password reset, admin role
+- **3,375 real plaques** from Open Plaques, with the people they commemorate and their life events
+- **Search and filters** by text, borough, colour, category, year erected, and "someone on the plaque was alive in year X"
+- **Nearby plaques** with distance and walking time (`$geoNear`)
+- **Check-ins and ratings** (history, condition, accessibility), with pagination, sorting and partial edits
+- **Photos** re-encoded to strip location data (EXIF/GPS), with thumbnails, stored in GridFS
+- **Plaque cards** in list results with `photo_thumb`, `rating` and `review_count`, worked out inside the aggregation so the visits and photos arrays are never sent
+- **Analytics** for logged-in users (MongoDB aggregation pipelines): plaques per borough and decade, ratings, top-rated plaques, professions, ages, personal stats and progress
+- **Accounts**: sign-up with a human check and an emailed 6-digit code, login with JWT or Google, password reset, admin role
 - **Favourites** and **problem reports** reviewed by admins
-- Structured with **Flask Blueprints**; rate limiting and validation on every input
+- **Flask Blueprints**, rate limiting and validation on every input, and automated tests in CI
 
----
-
-## Tech stack
-
-| Area | Technology |
-|---|---|
-| Language | Python 3.11+ |
-| Web framework | Flask, Flask Blueprints, Flask-CORS, Flask-Limiter |
-| Database | MongoDB 7 with PyMongo |
-| Authentication | JWT (PyJWT), bcrypt password hashing |
-| Human check | Cloudflare Turnstile |
-| Images | Pillow |
+**Tech stack:** Python 3.12 · Flask (Blueprints, Flask-CORS, Flask-Limiter) · MongoDB 7 with PyMongo and GridFS · JWT (PyJWT) and bcrypt · Cloudflare Turnstile · Pillow · Resend (HTTPS email) · gunicorn · GitHub Actions
 
 ---
 
@@ -40,6 +42,7 @@ Built with **Python Flask** and **MongoDB**: 3,375 real plaques, searchable by t
 blue-plaques-api/
 ├── app.py                  creates the app, error handlers, registers the Blueprints
 ├── globals.py              settings from .env, MongoDB connection, collections and indexes
+├── config.py               production start-up checks, local-database check
 ├── extensions.py           rate limiter shared by the Blueprints
 ├── decorators.py           @jwt_required, @admin_required
 ├── helpers.py              pagination, input checks, shared helpers
@@ -53,6 +56,9 @@ blue-plaques-api/
 │   ├── users/users.py          profile, favourites, personal stats, admin user list
 │   ├── analytics/analytics.py  aggregation pipelines
 │   └── reports/reports.py      problem reports
+├── scripts/
+│   ├── export_public_plaques.py    official plaque data without user content, for a new database
+│   └── migrate_photos_to_gridfs.py moves photos from the old uploads/ folder into GridFS
 ├── convert_real_data.py    turns the raw Open Plaques file into plaques.json
 ├── create_users.py         creates the test accounts
 ├── london_plaques_raw.json raw Open Plaques data
@@ -61,7 +67,10 @@ blue-plaques-api/
 ├── tests/                  unit tests (run against a separate test database)
 ├── postman/                Postman collection
 ├── docs/ENDPOINTS.md       full endpoint reference
-├── requirements.txt
+├── docs/screenshots/       screenshots used in this README
+├── .github/workflows/ci.yml  runs the tests on every push and pull request
+├── requirements.txt        every runtime package, pinned
+├── .python-version         3.12
 └── .env.example
 ```
 
@@ -69,7 +78,7 @@ blue-plaques-api/
 
 ## Setup
 
-You need **Python 3.11+** and **MongoDB** (with the MongoDB Database Tools for `mongoimport`).
+You need **Python 3.12** and **MongoDB** (with the MongoDB Database Tools for `mongoimport`).
 
 ### 1. Install
 
@@ -92,16 +101,7 @@ On Windows use `copy .env.example .env`, and `py` instead of `python3` when crea
 
 Paste the printed value after `SECRET_KEY=` in `.env`. The app refuses to start with a missing or weak key.
 
-| Setting | Meaning |
-|---|---|
-| `SECRET_KEY` | signs login tokens; 32+ random characters |
-| `TURNSTILE_SECRET` | Cloudflare Turnstile key. The example value is Cloudflare's **test key**, which always passes |
-| `EMAIL_MODE` | `console` prints emails in the terminal; `smtp` sends them through Gmail |
-| `SMTP_USER`, `SMTP_PASSWORD` | only needed for `smtp` |
-| `FLASK_DEBUG` | `1` for development, `0` otherwise |
-| `GOOGLE_CLIENT_ID` | optional; only needed for "Continue with Google" |
-| `MONGO_DB` | database name, default `plaquesDB`. The tests set it to `plaquesDB_test` themselves |
-| `FRONTEND_ORIGINS` | addresses allowed to call the API from a browser (CORS), separated by commas. Default `http://localhost:4200,http://127.0.0.1:4200` |
+The values in `.env.example` work for local development; the only one to fill in is `SECRET_KEY`. Every setting is described under [Deploying to production](#deploying-to-production).
 
 ### 3. Database
 
@@ -140,14 +140,13 @@ venv/bin/python -m unittest discover -s tests -t .
 
 The tests use their own database, `plaquesDB_test`, which they empty and fill with sample plaques; `plaquesDB` is never touched. On Windows use `venv\Scripts\python`.
 
+GitHub Actions runs the same command on every push and pull request (Python 3.12 with a MongoDB 7 service container, test-only settings), see `.github/workflows/ci.yml`.
+
 ---
 
 ## Front end
 
-The Angular front end for this API is in a separate repository:
-[github.com/doniyor-py/blue-plaques-fe](https://github.com/doniyor-py/blue-plaques-fe)
-
-Start this API first, then follow the front end's README (`npm install`, then `npm start`) and open http://localhost:4200.
+The Angular front end is in [github.com/doniyor-py/blue-plaques-fe](https://github.com/doniyor-py/blue-plaques-fe). To run both locally, start this API first, then follow the front end's README (`npm install`, then `npm start`) and open http://localhost:4200.
 
 ---
 
@@ -294,7 +293,7 @@ curl -H "x-access-token: $TOKEN" "http://127.0.0.1:5001/api/v1.0/analytics/top-r
 
 - **Source:** [Open Plaques](https://openplaques.org) London data (2021 dump), public domain.
 - **Conversion:** `convert_real_data.py` keeps only plaques in the 33 London boroughs, finds each plaque's borough from its coordinates (postcodes.io, cached in `borough_cache.json`), splits plaques that name several people, and reads birth, death and life events from the inscriptions.
-- **Test data:** the `visits`, ratings and `views` in `plaques.json` are generated for testing. Photos start empty.
+- **Test data:** the `visits`, ratings and `views` in `plaques.json` are generated for testing. Photos start empty. A cloud database is loaded from a public export without them instead, see [Loading data into a cloud database](#loading-data-into-a-cloud-database).
 
 To rebuild `plaques.json` from the raw file: `python convert_real_data.py` (add `--offline` to use only the cache).
 
@@ -316,18 +315,68 @@ To rebuild `plaques.json` from the raw file: `python convert_real_data.py` (add 
 
 ## Deploying to production
 
-The settings above are for local development. Before going live:
+### Start command
 
-- Run the API with a production WSGI server such as gunicorn (`gunicorn -w 2 -b 127.0.0.1:8000 app:app`) behind nginx or Caddy, with `FLASK_DEBUG=0`. Never use `python app.py` or debug mode in production.
+```bash
+gunicorn app:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT
+```
+
+`$PORT` is the port your host gives the app. Never use `python app.py` or Flask's debug mode in production.
+
+**Why one worker:** with the default `RATELIMIT_STORAGE_URI=memory://`, each gunicorn worker keeps its own rate-limit counts, so with several workers every limit would be multiplied by the number of workers. One worker with four threads handles concurrent requests while keeping the limits exact. To run more workers, first set `RATELIMIT_STORAGE_URI` to a shared store such as Redis.
+
+### Environment variables
+
+Set these in the host's settings or secret store, never in the repository.
+
+| Variable | What it does | Production value |
+|---|---|---|
+| `APP_ENV` | `development` (default) or `production`. In production the app refuses to start if any setting marked *checked* below is unsafe, naming the variable but never its value, and it trusts the host's proxy headers (Werkzeug `ProxyFix`) so rate limits see the real client IP and photo links use `https` | `production` |
+| `SECRET_KEY` | Signs login tokens. Must be 32+ random characters (checked in every environment) | A new random key, used only in production |
+| `MONGO_URI` | MongoDB connection string. Default `mongodb://localhost:27017` | *Checked:* must be set and must not point at localhost. Use a dedicated user with `readWrite` on the app's database only, over TLS |
+| `MONGO_DB` | Database name. Default `plaquesDB` (the tests use `plaquesDB_test`) | Your database name |
+| `FRONTEND_ORIGINS` | Websites allowed to call the API from a browser (CORS), separated by commas. Default `http://localhost:4200,http://127.0.0.1:4200` | *Checked:* must be set, e.g. `https://plaques.example.com` |
+| `TURNSTILE_SECRET` | Cloudflare Turnstile secret for the sign-up human check | *Checked:* a real secret, not one of Cloudflare's test keys. Restrict the widget to your domain in the Cloudflare dashboard |
+| `EMAIL_MODE` | `console` prints emails (with their codes) in the log; `smtp` sends them through a mail server; `resend` sends them through the Resend HTTPS API. Default `console` | *Checked:* `resend` (or `smtp`, see below) |
+| `RESEND_API_KEY` | Resend API key, sent as a Bearer token; required when `EMAIL_MODE=resend` | *Checked when `resend`:* must be set |
+| `EMAIL_FROM` | Sender for `resend`, e.g. `Blue Plaques Explorer <no-reply@mail.example.com>`, on a domain verified in Resend | *Checked when `resend`:* must be set |
+| `SMTP_USER`, `SMTP_PASSWORD` | Mail account used to send codes; required when `EMAIL_MODE=smtp` | Only if you use `smtp` |
+| `SMTP_HOST`, `SMTP_PORT` | Mail server, reached over SSL. Default `smtp.gmail.com` and `465` | Only if you use `smtp` |
+| `GOOGLE_CLIENT_ID` | Optional; enables "Continue with Google" | The OAuth client ID for your production domain |
+| `RATELIMIT_STORAGE_URI` | Where rate-limit counts are kept. Default `memory://` (per process, reset on restart) | `memory://` with one worker, or e.g. `redis://host:6379` to share counts |
+| `FLASK_DEBUG` | `1` turns on Flask's debugger when running `python app.py` | *Checked:* must not be `1` |
+
+**Sending email in production:** many free hosting plans block outgoing SMTP ports (25, 465 and 587), so `smtp` would fail there. Production therefore uses `EMAIL_MODE=resend`, which sends each email with one HTTPS request to Resend (`https://api.resend.com/emails`, 10-second timeout). Verify your sending domain in Resend and use an address on it for `EMAIL_FROM`. `smtp` still works on hosts that allow it.
+
+If sending an email fails (a network error, a timeout, or an error reply from the mail service), sign-up answers `503` so the user can try again, and password reset gives its usual reply so it never reveals which emails have accounts. Only the error type, or the reply's status code, is written to the server log: never the API key or the reply body.
+
+### Loading data into a cloud database
+
+Don't import `plaques.json` into a live database: it contains generated test check-ins. Load the public export instead, which keeps the official plaque data (titles, inscriptions, people, locations, boroughs and so on) and resets everything users create to a fresh plaque's defaults: `visits` and `photos` become empty lists and `views` becomes 0.
+
+1. Make the export from your local database (it only reads; set `MONGO_DB` if yours isn't `plaquesDB`):
+
+   ```bash
+   python scripts/export_public_plaques.py
+   ```
+
+   This writes `export/plaques_public.json` (the `export/` folder is not committed).
+
+2. Import it into the cloud database, using the same connection string as `MONGO_URI` (keep it out of your shell history, for example by reading it from a file):
+
+   ```bash
+   mongoimport --uri "$MONGO_URI" --db plaquesDB --collection plaques --file export/plaques_public.json --jsonArray --drop
+   ```
+
+3. Start the API once so it creates its indexes, then create the first admin account by signing up and setting `admin: true` on it in the database. `create_users.py` only runs against a local database.
+
+Photos live in GridFS (bucket `photos`, in the same database). To move photos from an older install that kept them in `uploads/`, run `python scripts/migrate_photos_to_gridfs.py` with that database's `MONGO_URI` and `MONGO_DB`; it only reports what it would do until you add `--apply`, and it is safe to run twice.
+
+### Also before going live
+
 - Serve the API and the front end over HTTPS only, with an HSTS header.
-- Use real Cloudflare Turnstile keys (site key in the front end, `TURNSTILE_SECRET` here) and restrict them to your domain in the Cloudflare dashboard.
-- Set `EMAIL_MODE=smtp` with real `SMTP_USER` and `SMTP_PASSWORD` values, so codes are emailed and never printed to the logs.
-- Connect to MongoDB with a dedicated user that has `readWrite` on `plaquesDB` only, read from a `MONGO_URI` environment variable, over TLS on a private network.
-- Store rate limits in Redis instead of memory, and add Werkzeug's `ProxyFix` so limits and links use the client's real IP address and the `https` scheme.
-- Set `FRONTEND_ORIGINS` to the front end's `https://` address so browsers on other sites cannot call the API.
 - Configure a Content-Security-Policy (allowing Google Identity Services, Cloudflare Turnstile and Stadia Maps), HSTS, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy: geolocation=(self)` on the web server that hosts the Angular site.
-- Never run `create_users.py` on a live database: it deletes every account and creates test accounts with published passwords.
-- Generate a new random `SECRET_KEY` for production and keep it in the host's secret store, not in the repository.
+- Never run `create_users.py` against a live database: it deletes every account and creates test accounts with published passwords. It refuses to run unless `MONGO_URI` points at localhost.
 
 ---
 
@@ -335,8 +384,8 @@ The settings above are for local development. Before going live:
 
 - Categories come from Open Plaques and are sometimes inaccurate; many plaques are in the category "other".
 - Birth, death and life events are read from inscription text, so a small number of names or dates may be incomplete.
-- Rate limits are stored in memory and reset when the app restarts.
-- Uploaded photos are stored on the server's disk in `uploads/`.
+- By default rate limits are stored in memory, so they reset when the app restarts and the API should run as a single process (see [Deploying to production](#deploying-to-production)).
+- Uploaded photos are stored in MongoDB GridFS, so the database grows with every photo (at most 10 per plaque, resized to 1600 px).
 
 ---
 

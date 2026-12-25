@@ -1,8 +1,7 @@
 """Small helpers used by several blueprints."""
 import math
-import os
 from flask import request, make_response, jsonify
-from globals import UPLOAD_FOLDER
+from globals import photo_files
 
 ALLOWED_COLOURS = [
     "belgian blue stone", "black", "blue", "brass", "bronze", "brown",
@@ -71,6 +70,8 @@ def photo_url(filename):
 def add_photo_urls(photo):
     """Full-size url, and a small thumb_url (older photos have no thumbnail, so they use the full one)."""
     photo["_id"] = str(photo["_id"])
+    photo.pop("file_id", None)                  # GridFS ids stay inside the server
+    photo.pop("thumb_file_id", None)
     photo["url"] = photo_url(photo["filename"])
     photo["thumb_url"] = photo_url(photo.get("thumb_filename", photo["filename"]))
     return photo
@@ -108,10 +109,15 @@ def finish_card(plaque):
 
 
 def delete_photo_file(photo):
-    """Delete the photo and its thumbnail (older photos have none) from the uploads folder."""
-    for filename in [photo["filename"], photo.get("thumb_filename")]:
-        if filename:
-            try:
-                os.remove(os.path.join(UPLOAD_FOLDER, filename))
-            except FileNotFoundError:
-                pass
+    """Delete the photo and its thumbnail (older photos have none) from GridFS,
+    found by their ids, or by name for records not yet migrated."""
+    ids = [photo[key] for key in ("file_id", "thumb_file_id") if photo.get(key)]
+    names = [name for name in (photo.get("filename"), photo.get("thumb_filename")) if name]
+    for found in photo_files.find({"$or": [{"_id": {"$in": ids}}, {"filename": {"$in": names}}]}):
+        photo_files.delete(found._id)
+
+
+def delete_plaque_photo_files(plaque_id):
+    """Delete every GridFS file uploaded for a plaque."""
+    for found in photo_files.find({"metadata.plaque_id": plaque_id}):
+        photo_files.delete(found._id)

@@ -3,7 +3,8 @@ import os
 
 from flask import Flask, make_response, jsonify, request
 from flask_cors import CORS
-from globals import UPLOAD_FOLDER
+from werkzeug.middleware.proxy_fix import ProxyFix
+from globals import APP_ENV
 from extensions import limiter
 from blueprints.plaques.plaques import plaques_bp
 from blueprints.visits.visits import visits_bp
@@ -14,11 +15,13 @@ from blueprints.analytics.analytics import analytics_bp
 from blueprints.reports.reports import reports_bp
 
 app = Flask(__name__)
+if APP_ENV == "production":
+    # behind the host's proxy: real client IP for rate limits, https in photo links
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 # only our own front end may call the API from a browser
 CORS(app, origins=os.getenv("FRONTEND_ORIGINS", "http://localhost:4200,http://127.0.0.1:4200").split(","))
 limiter.init_app(app)
 
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024        # 5 MB upload limit
 
 for blueprint in [plaques_bp, visits_bp, photos_bp, auth_bp, users_bp, analytics_bp, reports_bp]:

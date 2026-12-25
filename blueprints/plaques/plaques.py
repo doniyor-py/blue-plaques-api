@@ -11,7 +11,7 @@ from boroughs import LONDON_BOROUGHS, find_borough
 from globals import plaques, users, reports
 from decorators import jwt_required, admin_required
 from helpers import (ALLOWED_COLOURS, ALLOWED_CATEGORIES, check_location, get_text, get_pagination,
-                     clean_plaque, delete_photo_file, page_info, CARD_SUMMARY, finish_card)
+                     clean_plaque, delete_photo_file, delete_plaque_photo_files, page_info, CARD_SUMMARY, finish_card)
 plaques_bp = Blueprint("plaques_bp", __name__)
 REQUIRED_TEXT = ["inscription", "colour", "organisation", "address", "borough"]
 CLEARABLE = ["title", "category"]
@@ -214,6 +214,7 @@ def delete_plaque(id):
 
     for photo in plaque.get("photos", []):
         delete_photo_file(photo)
+    delete_plaque_photo_files(ObjectId(id))           # and any file left without a record
     reports.delete_many({"plaque_id": ObjectId(id)})
     users.update_many({"favourites": ObjectId(id)}, {"$pull": {"favourites": ObjectId(id)}})     
 

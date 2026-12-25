@@ -1,14 +1,13 @@
 """Photos: upload (cleaned with Pillow), list, view and delete."""
 import io
-import os
 from datetime import date
 
 from bson import ObjectId
-from flask import Blueprint, request, make_response, jsonify, g, send_from_directory
+from flask import Blueprint, Response, request, make_response, jsonify, g
+from gridfs.errors import NoFile
 from PIL import Image, ImageOps, UnidentifiedImageError
-from werkzeug.exceptions import NotFound
 
-from globals import UPLOAD_FOLDER, plaques
+from globals import photo_files, plaques
 from decorators import jwt_required, current_username
 from extensions import limiter
 from helpers import add_photo_urls, delete_photo_file
@@ -86,9 +85,11 @@ def add_photo(id):
         "username": g.user["username"],
         "uploaded": date.today().isoformat()
     }
-    for filename, data in [(new_photo["filename"], photo_data), (new_photo["thumb_filename"], thumb_data)]:
-        with open(os.path.join(UPLOAD_FOLDER, filename), "wb") as f:
-            f.write(data)
+    # save both files in GridFS under the names used in the photo URLs
+    metadata = {"plaque_id": ObjectId(id), "username": g.user["username"], "contentType": "image/webp"}
+    new_photo["file_id"] = photo_files.upload_from_stream(new_photo["filename"], photo_data, metadata=metadata)
+    new_photo["thumb_file_id"] = photo_files.upload_from_stream(new_photo["thumb_filename"], thumb_data,
+                                                                metadata=metadata)
 
     result = plaques.update_one({"_id": ObjectId(id), f"photos.{MAX_PHOTOS - 1}": {"$exists": False}},
                                 {"$push": {"photos": new_photo}})
@@ -115,14 +116,22 @@ def get_photos(id):
 
 @photos_bp.route("/api/v1.0/photos/<string:filename>", methods=["GET"])
 def show_photo_file(filename):
-    # file names are unique and never reused, so browsers may keep a photo for a year
     try:
-        response = send_from_directory(UPLOAD_FOLDER, filename, max_age=ONE_YEAR)
-    except NotFound:
+        file = photo_files.open_download_stream_by_name(filename)
+    except NoFile:
         return make_response(jsonify({"error": "Photo not found"}), 404)
+
+    # stream the file in chunks; it is closed when the response ends
+    content_type = (file.metadata or {}).get("contentType", "application/octet-stream")
+    response = Response(file, mimetype=content_type, direct_passthrough=True)
+    response.content_length = file.length
+    # file names are unique and never reused, so browsers may keep a photo for a year
+    response.cache_control.public = True
+    response.cache_control.max_age = ONE_YEAR
     response.cache_control.immutable = True
+    response.set_etag(str(file._id))
     response.headers["X-Content-Type-Options"] = "nosniff"
-    return response
+    return response.make_conditional(request)
 
 
 @photos_bp.route("/api/v1.0/plaques/<string:id>/photos/<string:pid>", methods=["DELETE"])

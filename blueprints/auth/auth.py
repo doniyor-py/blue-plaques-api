@@ -6,7 +6,7 @@ from functools import partial
 
 import bcrypt
 import jwt
-from flask import Blueprint, request, make_response, jsonify, g
+from flask import Blueprint, request, make_response, jsonify, g, current_app
 from pymongo.errors import DuplicateKeyError
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
@@ -15,7 +15,7 @@ from globals import SECRET_KEY, GOOGLE_CLIENT_ID, users
 from decorators import jwt_required, blacklist_token
 from extensions import limiter
 from helpers import password_too_long
-from otp import send_email, create_otp, check_otp, is_human
+from otp import send_email, create_otp, check_otp, is_human, EMAIL_ERRORS, email_error_summary
 
 auth_bp = Blueprint("auth_bp", __name__)
 
@@ -86,8 +86,12 @@ def register():
         "password": hashed,
         "terms_accepted_at": datetime.now(timezone.utc)      # proof of when they agreed
     })
-    send_email(email, "Your Blue Plaques sign-up code",
-               f"Your code is {code}. It expires in 10 minutes.")
+    try:
+        send_email(email, "Your Blue Plaques sign-up code",
+                   f"Your code is {code}. It expires in 10 minutes.")
+    except EMAIL_ERRORS as e:
+        current_app.logger.error("Sign-up email not sent: %s", email_error_summary(e))
+        return make_response(jsonify({"error": "We couldn't send the email, please try again later"}), 503)
 
     return make_response(jsonify({
         "message": "We've emailed you a 6-digit code. Send it to /register/verify within 10 minutes."
@@ -127,9 +131,13 @@ def forgot_password():
     email = request.form.get("email", "").strip().lower()
     if users.find_one({"email": email}):
         code = create_otp(email, "reset")
-        send_email(email, "Your Blue Plaques password reset code",
-                   f"Your code is {code}. It expires in 10 minutes. "
-                   f"If you didn't ask for this, ignore this email.")
+        try:
+            send_email(email, "Your Blue Plaques password reset code",
+                       f"Your code is {code}. It expires in 10 minutes. "
+                       f"If you didn't ask for this, ignore this email.")
+        except EMAIL_ERRORS as e:
+            # same reply as an unknown email, so nobody learns which emails have accounts
+            current_app.logger.error("Password reset email not sent: %s", email_error_summary(e))
     return make_response(jsonify({
         "message": "If that email is registered, we've sent a 6-digit code."
     }), 200)
