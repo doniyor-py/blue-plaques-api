@@ -150,7 +150,7 @@ All admin routes also return 403 `Admin access required` for a non-admin token.
 
 ---
 
-## Changes since the back-end submission (3 Nov 2026)
+## Changes since 3 Nov 2026
 
 Taken from the Git history after commit `c5b2928` (2 Nov 2026).
 
